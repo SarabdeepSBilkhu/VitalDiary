@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.2.0] - 2026-12-07
+
+### Added
+- **Google OAuth 2.0 Sign-In / Sign-Up**: Added `GoogleSignInButton.tsx` and `/api/auth/google` + `/api/auth/google-config` endpoints using `google-auth-library` ID token verification, with `google_id` and `auth_provider` columns in `users`.
+- **Email OTP Verification for Normal Login**: Added `auth_otps` table, `POST /api/auth/login-otp/request` and `POST /api/auth/login-otp/verify` endpoints, 2-step OTP UI in `Login.tsx`, and a **60-second server-enforced & UI resend cooldown** to prevent OTP spam.
+- **Transactional Email Service (`services/email.js`)**: Supports **Brevo** (`BREVO_API_KEY`) and **Resend** (`RESEND_API_KEY`) HTTPS APIs (compatible with Railway Hobby/Free) alongside **Nodemailer** SMTP.
+- **Dual Payment Gateways & Subscriptions**:
+  - **Razorpay AutoPay Mandates**: Configured recurring subscriptions (`total_count`: 72 monthly / 6 yearly = 6 years) with custom checkout blocks (`Pay via UPI / QR`, `Cards & NetBanking`, `Wallets`).
+  - **Razorpay Webhooks**: Full handling for `payment.captured`, `order.paid`, `payment.failed`, `refund.created`, `refund.processed`, `subscription.charged`, `subscription.cancelled`, and `subscription.halted` with raw-body HMAC verification and payment API fallback lookup.
+  - **PayU Hosted Checkout**: Added `/api/subscription/payu/create-payment` and `/api/subscription/payu/return` with `PAYU_MODE` support.
+- **Admin Subscriptions Management**: Added `Subscriptions` tab in `AdminDashboard.tsx` and `/api/admin/subscriptions*` endpoints to inspect statuses and grant or revoke Premium access.
+- **Compliance & Security Headers**: Added `PolicyModal.tsx` (Pricing, Terms, Privacy, Refund, Contact) and Helmet security headers (HSTS, CSP, frameguard, noSniff, Referrer-Policy).
+
+### Changed
+- Updated `.github/workflows/ci.yml` to run on Node.js `22.x` matching `package.json` `engines`.
+
+### Fixed
+- Fixed false `"Recent resting heart rate averages are low (Bradycardia)"` and low-BP alerts in `routes/vitals.js` and `routes/ai.js` when logging single vitals with empty (`null`) heart rate or blood pressure fields.
+
+---
+
 ## [2.1.0] - 2026-10-06
 
 ### Added

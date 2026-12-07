@@ -4,8 +4,8 @@ VitalDiary incorporates several enterprise-grade security and compliance princip
 
 ## 1. Access Control (RBAC & Authentication)
 - **Principle**: Least Privilege (HIPAA Security Rule § 164.312(a)(1)).
-- **Implementation**: JSON Web Tokens (JWT) for stateless session management. Role-Based Access Control (RBAC) with roles `patient`, `caregiver`, and `admin` is enforced by the `authorize()` middleware on protected routes.
-- **Why**: Prevents horizontal and vertical privilege escalation — a caregiver cannot access admin settings, and a patient cannot view another patient's data.
+- **Implementation**: JSON Web Tokens (JWT) for stateless session management. Role-Based Access Control (RBAC) with roles `patient` and `admin` is enforced by the `authorize()` middleware on protected routes.
+- **Why**: Prevents horizontal and vertical privilege escalation — a patient cannot access admin settings or view another patient's data.
 
 ## 2. Encryption at Rest
 - **Principle**: Data Confidentiality (HIPAA Security Rule § 164.312(a)(2)(iv)).
@@ -31,5 +31,5 @@ VitalDiary incorporates several enterprise-grade security and compliance princip
 
 ## 6. Account Deletion & GDPR Compliance
 - **Principle**: Right to Erasure (GDPR Art. 17).
-- **Implementation**: Account deletion cascades via `ON DELETE CASCADE` across all related tables (vitals, glucose, weight, medications, reports, profiles, audit logs, caregiver links).
+- **Implementation**: Account deletion cascades via `ON DELETE CASCADE` across all related tables (vitals, glucose, weight, medications, reports, profiles, audit logs, auth OTPs).
 - **Why**: Ensures complete data removal on user request, satisfying GDPR's right-to-erasure requirement.

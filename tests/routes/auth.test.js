@@ -123,6 +123,20 @@ describe('Auth Routes', () => {
       expect(verifyRes.statusCode).toEqual(400);
       expect(verifyRes.body).toHaveProperty('error');
     });
+
+    it('should enforce resend cooldown to prevent OTP spam', async () => {
+      const first = await request(app)
+        .post('/api/auth/login-otp/request')
+        .send(testUser);
+      expect(first.statusCode).toEqual(200);
+      expect(first.body.resendCooldownSeconds).toEqual(60);
+
+      const second = await request(app)
+        .post('/api/auth/login-otp/request')
+        .send(testUser);
+      expect(second.statusCode).toEqual(429);
+      expect(second.body.retryAfterSeconds).toBeGreaterThan(0);
+    });
   });
 
   describe('Google OAuth (/api/auth/google*)', () => {

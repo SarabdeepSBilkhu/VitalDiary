@@ -5,9 +5,16 @@ VitalDiary is a full-stack personal health tracking platform that enables users 
 ## Features
 
 ### Secure User Accounts
-- User registration and login
-- JWT-based authentication
-- Password hashing using bcrypt
+- User registration and login with **bcrypt** password hashing and **JWT** authentication
+- **Email OTP Verification** on standard login (6-digit code, 10-minute expiry, 5-attempt limit, 60-second resend cooldown)
+- **Google OAuth 2.0** sign-in and sign-up via Google Identity Services (`google-auth-library` verification)
+- Transactional OTP email delivery via **Brevo** / **Resend** HTTPS APIs or **Nodemailer** SMTP
+
+### Subscriptions & Payments
+- **Razorpay AutoPay Subscriptions** (6-year recurring mandates: 72 monthly or 6 yearly cycles)
+- **PayU Hosted Checkout** integration with SHA-512 request/reverse hash verification
+- Full Razorpay webhook lifecycle (`payment.captured`, `order.paid`, `payment.failed`, `refund.created`, `refund.processed`, `subscription.charged`, `subscription.cancelled`, `subscription.halted`)
+- Business & policy disclosures (`Pricing`, `Terms of Service`, `Privacy Policy`, `Refund Policy`, `Contact Us`)
 
 ### Vital Signs Tracking
 - Systolic & diastolic blood pressure
@@ -29,15 +36,9 @@ VitalDiary is a full-stack personal health tracking platform that enables users 
 - Custom dosing instructions
 - Automated reminders via background `node-cron` jobs
 
-### Caregiver View (Telehealth Support)
-- **RBAC**: Separate dashboards for patients, caregivers, and admins
-- **Consent System**: Caregivers invite patients via email; patients must explicitly approve before data is shared
-- **Patient Switching**: Caregivers switch context via the `X-Patient-Id` header
-- **Read-only access** to comprehensive patient health data
-
 ### Admin Dashboard
-- Platform-wide user management and oversight
-- Audit log inspection
+- Platform-wide user management, vital/report inspection, and audit log monitoring
+- **Subscriptions & Payments Management**: Filterable subscription status view with manual **Grant** (custom duration) and **Revoke** controls
 - Restricted to accounts with `role = 'admin'`
 
 ### Medical Reports
@@ -50,7 +51,7 @@ VitalDiary is a full-stack personal health tracking platform that enables users 
 - Calendar-based record navigation and dashboard summaries
 
 ### Security & Compliance (HIPAA/GDPR Principles)
-- **RBAC** via JWTs with roles: `patient`, `caregiver`, `admin`
+- **RBAC** via JWTs with roles: `patient`, `admin`
 - **Encryption at Rest**: AES-256-GCM on sensitive fields (allergies, emergency contacts, report data)
 - **Audit Logging**: All write operations logged to a dedicated `audit_log` table
 - **Rate Limiting**: Brute-force protection on `/api/auth`; cost protection on `/api/ai`
@@ -132,15 +133,13 @@ See [docs/architecture.md](docs/architecture.md) for the full Mermaid flow diagr
 ```
 Auth / Role
     │
-    ├── admin    → AdminDashboard
-    ├── caregiver → CaregiverDashboard → PatientSelector → CaregiverPatientView
-    └── patient   → PatientDashboard   → PatientHealthView
+    ├── admin   → AdminDashboard
+    └── patient → PatientDashboard → PatientHealthView
 ```
 
 **`App.tsx` routing logic:**
 ```tsx
-if (user?.role === 'admin')     return <AdminDashboard />;
-if (user?.role === 'caregiver') return <CaregiverDashboard />;
+if (user?.role === 'admin') return <AdminDashboard />;
 return <PatientDashboard />;
 ```
 
@@ -157,17 +156,19 @@ vitaldiary/
 │   │   │   ├── AiAssistant.tsx
 │   │   │   ├── Analytics.tsx
 │   │   │   ├── CalendarView.tsx
-│   │   │   ├── CaregiverDashboard.tsx
-│   │   │   ├── CaregiverPatientView.tsx
+│   │   │   ├── GoogleSignInButton.tsx
+│   │   │   ├── GoogleSignInButton.tsx
 │   │   │   ├── LogModal.tsx
 │   │   │   ├── Login.tsx
 │   │   │   ├── Medications.tsx
 │   │   │   ├── PatientDashboard.tsx
 │   │   │   ├── PatientHealthView.tsx
+│   │   │   ├── PolicyModal.tsx
 │   │   │   ├── Profile.tsx
 │   │   │   ├── Register.tsx
 │   │   │   ├── Settings.tsx
-│   │   │   └── Toast.tsx
+│   │   │   ├── Toast.tsx
+│   │   │   └── UpgradeModal.tsx
 │   │   ├── utils/
 │   │   │   ├── api.ts
 │   │   │   ├── evaluators.ts
@@ -188,11 +189,11 @@ vitaldiary/
 │   ├── admin.js
 │   ├── ai.js
 │   ├── auth.js
-│   ├── caregiver.js
 │   ├── glucose.js
 │   ├── medications.js
 │   ├── profile.js
 │   ├── reports.js
+│   ├── subscription.js
 │   ├── vitals.js
 │   └── weight.js
 │
@@ -202,6 +203,7 @@ vitaldiary/
 │
 ├── services/
 │   ├── cache.js          # Upstash Redis helpers
+│   ├── email.js          # OTP email delivery (Brevo, Resend, SMTP)
 │   ├── embedding.js      # Local transformer embeddings
 │   ├── encryption.js     # AES-256-GCM encrypt/decrypt
 │   ├── reminders.js      # Medication reminder cron jobs
@@ -237,7 +239,8 @@ vitaldiary/
 
 | Table | Key Columns |
 |---|---|
-| `users` | id, email, password, **role**, created_at |
+| `users` | id, email, password, **role**, **tier**, subscription_status, subscription_plan, subscription_id, subscription_current_period_end, google_id, auth_provider, created_at |
+| `auth_otps` | id, user_id, email, otp_hash, expires_at, attempts, used, created_at |
 | `vitals` | id, user_id, timestamp, systolic, diastolic, hr, spo2, notes |
 | `glucose` | id, user_id, timestamp, value, context, notes |
 | `weight` | id, user_id, timestamp, value, notes |
@@ -245,7 +248,6 @@ vitaldiary/
 | `profiles` | user_id, name, age, gender, blood_group, height, **allergies (enc.)**, **emergency_contact (enc.)**, updated_at |
 | `medications` | id, user_id, name, time_of_day, instructions, created_at, updated_at |
 | `audit_log` | id, user_id, route, action, ip, timestamp |
-| `caregiver_patients` | id, caregiver_id, patient_id, **status** (pending/approved/rejected), created_at |
 
 ---
 
@@ -284,6 +286,28 @@ UPSTASH_REDIS_REST_TOKEN=
 
 # Groq AI assistant
 GROQ_API_KEY=your_groq_api_key
+
+# Google OAuth 2.0 (Web Client ID)
+GOOGLE_CLIENT_ID=
+
+# OTP Email Delivery (HTTPS API for Railway Hobby/Free, or SMTP for Pro/local)
+BREVO_API_KEY=
+RESEND_API_KEY=
+SMTP_FROM=noreply@vitaldiary.app
+# Optional SMTP (local dev / Railway Pro):
+# SMTP_HOST=
+# SMTP_PORT=587
+# SMTP_USER=
+# SMTP_PASS=
+
+# Payments (Razorpay & PayU)
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+PAYU_MERCHANT_KEY=
+PAYU_MERCHANT_SALT=
+PAYU_MODE=production
+PUBLIC_APP_URL=https://vitaldiary.app
 ```
 
 ---
@@ -323,7 +347,11 @@ npm test
 | Route | Description |
 |---|---|
 | `POST /api/auth/register` | Register new account |
-| `POST /api/auth/login` | Login, receive JWT |
+| `POST /api/auth/login` | Direct login, receive JWT |
+| `POST /api/auth/login-otp/request` | Validate credentials & send 6-digit login OTP (60s cooldown) |
+| `POST /api/auth/login-otp/verify` | Verify 6-digit OTP & receive JWT |
+| `GET /api/auth/google-config` | Check Google OAuth availability & Client ID |
+| `POST /api/auth/google` | Verify Google ID token & sign in / sign up |
 | `GET/POST/PUT/DELETE /api/vitals` | Vital signs CRUD |
 | `GET /api/vitals/trends` | Trend analysis + health alerts |
 | `GET/POST/PUT/DELETE /api/glucose` | Blood glucose CRUD |
@@ -332,8 +360,16 @@ npm test
 | `GET/POST/PUT/DELETE /api/reports` | Medical reports CRUD |
 | `GET/PUT /api/profile` | Profile management |
 | `POST /api/ai/chat` | RAG-powered AI assistant |
-| `GET/POST /api/caregiver` | Caregiver–patient linking & consent |
+| `GET /api/subscription/status` | Get current user's subscription tier & plans |
+| `POST /api/subscription/create-order` | Create Razorpay recurring subscription mandate |
+| `POST /api/subscription/verify-payment` | Verify Razorpay payment/subscription signature |
+| `POST /api/subscription/webhook` | Handle Razorpay payment, refund & AutoPay webhooks |
+| `POST /api/subscription/payu/create-payment` | Initiate PayU hosted checkout with SHA-512 hash |
+| `POST /api/subscription/payu/return` | Handle PayU checkout return redirect |
 | `GET /api/admin/users` | Admin: list all users |
+| `GET /api/admin/subscriptions` | Admin: list non-admin users & subscription states |
+| `POST /api/admin/subscriptions/:userId/grant` | Admin: grant Premium access for N days |
+| `POST /api/admin/subscriptions/:userId/revoke` | Admin: revoke Premium access |
 | `GET /api/db-status` | Database readiness check |
 
 ---

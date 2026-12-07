@@ -207,6 +207,7 @@ export const api = {
     otpRequired: boolean;
     email: string;
     emailDelivered: boolean;
+    resendCooldownSeconds?: number;
     message: string;
     devOtp?: string;
   }> {

@@ -136,6 +136,8 @@ router.post('/login', validate(loginSchema), async (req, res) => {
 });
 
 // 2b. Step 1 of OTP-Verified Normal Login: Validate credentials & send 6-digit OTP
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds between OTP requests per user
+
 router.post('/login-otp/request', validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
 
@@ -154,16 +156,36 @@ router.post('/login-otp/request', validate(loginSchema), async (req, res) => {
       return res.status(400).json({ error: 'Invalid email or password.' });
     }
 
+    // Enforce per-user resend cooldown to prevent OTP spam
+    const latestOtp = await dbQuery.get(
+      `SELECT created_at FROM auth_otps WHERE user_id = ? ORDER BY id DESC LIMIT 1`,
+      [user.id]
+    );
+    if (latestOtp?.created_at) {
+      const ts = latestOtp.created_at.includes('T') || latestOtp.created_at.endsWith('Z')
+        ? latestOtp.created_at
+        : `${latestOtp.created_at.replace(' ', 'T')}Z`;
+      const elapsedMs = Date.now() - new Date(ts).getTime();
+      if (Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < OTP_RESEND_COOLDOWN_MS) {
+        const retryAfterSeconds = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+        return res.status(429).json({
+          error: `Please wait ${retryAfterSeconds}s before requesting another verification code.`,
+          retryAfterSeconds
+        });
+      }
+    }
+
     // Invalidate previous unused OTPs for this user
     await dbQuery.run(`UPDATE auth_otps SET used = 1 WHERE user_id = ? AND used = 0`, [user.id]);
 
     const otpCode = String(crypto.randomInt(100000, 1000000));
     const otpHash = hashOtp(otpCode);
+    const nowIso = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
     await dbQuery.run(
-      `INSERT INTO auth_otps (user_id, email, otp_hash, expires_at) VALUES (?, ?, ?, ?)`,
-      [user.id, user.email, otpHash, expiresAt]
+      `INSERT INTO auth_otps (user_id, email, otp_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)`,
+      [user.id, user.email, otpHash, expiresAt, nowIso]
     );
 
     const { delivered } = await sendOtpEmail(user.email, otpCode);
@@ -172,6 +194,7 @@ router.post('/login-otp/request', validate(loginSchema), async (req, res) => {
       otpRequired: true,
       email: user.email,
       emailDelivered: delivered,
+      resendCooldownSeconds: Math.ceil(OTP_RESEND_COOLDOWN_MS / 1000),
       message: delivered
         ? `A 6-digit verification code has been sent to ${user.email}.`
         : `Verification code generated for ${user.email}.`

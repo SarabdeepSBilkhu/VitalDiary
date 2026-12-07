@@ -56,20 +56,7 @@
 
 ---
 
-## 5. Caregiver Flow (if applicable)
-*Task: Register a caregiver account, send a patient invite, approve it from the patient account, then view the patient dashboard.*
-
-**What to observe:**
-- Was the invite/consent flow clear?
-- Could the caregiver navigate patient data easily?
-- Was it obvious how to switch between patients?
-
-**Notes:**
->
-
----
-
-## 6. Post-Session Interview
+## 5. Post-Session Interview
 
 1. **What did you like most about the app?**
    >

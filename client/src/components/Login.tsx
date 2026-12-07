@@ -39,9 +39,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, onNavigateToRegist
       setDevOtpHint(res.devOtp || null);
       setOtp('');
       setStep('otp');
-      setResendCooldown(30);
+      setResendCooldown(res.resendCooldownSeconds ?? 60);
       showToast(res.message, 'info');
     } catch (err: any) {
+      const match = err?.message?.match(/wait (\d+)s/i);
+      if (match) {
+        setStep('otp');
+        setResendCooldown(parseInt(match[1], 10));
+      }
       showToast(err.message || 'Login failed. Please check credentials.', 'danger');
     } finally {
       setLoading(false);
@@ -75,9 +80,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, onNavigateToRegist
     try {
       const res = await api.requestLoginOtp(email, password);
       setDevOtpHint(res.devOtp || null);
-      setResendCooldown(30);
+      setResendCooldown(res.resendCooldownSeconds ?? 60);
       showToast('A new verification code has been sent.', 'info');
     } catch (err: any) {
+      const match = err?.message?.match(/wait (\d+)s/i);
+      if (match) {
+        setResendCooldown(parseInt(match[1], 10));
+      }
       showToast(err.message || 'Could not resend code.', 'danger');
     } finally {
       setLoading(false);
