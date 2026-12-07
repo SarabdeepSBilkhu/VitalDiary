@@ -178,7 +178,7 @@ async function request(url: string, method: string = 'GET', data?: unknown) {
     }
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if ((response.status === 401 || response.status === 403) && !url.startsWith('/api/auth/')) {
     // Session expired or unauthorized
     removeToken();
     window.dispatchEvent(new Event('auth-expired'));
@@ -201,6 +201,34 @@ export const api = {
     setToken(res.token);
     setCurrentUser(res.user);
     return res.user;
+  },
+
+  async requestLoginOtp(email: string, password: string): Promise<{
+    otpRequired: boolean;
+    email: string;
+    emailDelivered: boolean;
+    message: string;
+    devOtp?: string;
+  }> {
+    return await request('/api/auth/login-otp/request', 'POST', { email, password });
+  },
+
+  async verifyLoginOtp(email: string, otp: string) {
+    const res = await request('/api/auth/login-otp/verify', 'POST', { email, otp });
+    setToken(res.token);
+    setCurrentUser(res.user);
+    return res.user;
+  },
+
+  async getGoogleConfig(): Promise<{ enabled: boolean; clientId: string | null }> {
+    return await request('/api/auth/google-config', 'GET');
+  },
+
+  async googleAuth(credential: string) {
+    const res = await request('/api/auth/google', 'POST', { credential });
+    setToken(res.token);
+    setCurrentUser(res.user);
+    return res;
   },
 
   async register(email: string, password: string) {

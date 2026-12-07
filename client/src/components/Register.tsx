@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HeartPulse, Lock, Mail, Loader2 } from 'lucide-react';
 import { api } from '../utils/api';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface RegisterProps {
   onRegisterSuccess: (user: any) => void;
@@ -131,6 +132,19 @@ export const Register: React.FC<RegisterProps> = ({ onRegisterSuccess, onNavigat
             )}
           </button>
         </form>
+
+        <GoogleSignInButton
+          mode="signup"
+          showToast={showToast}
+          onSuccess={(user, isNewUser) => {
+            if (clearToasts) clearToasts();
+            showToast(
+              isNewUser ? `Welcome, account created for ${user.email}!` : `Welcome back, ${user.email}!`,
+              'success'
+            );
+            onRegisterSuccess(user);
+          }}
+        />
 
         <div className="auth-footer text-center">
           <p className="text-secondary text-sm">

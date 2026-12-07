@@ -87,4 +87,54 @@ describe('Auth Routes', () => {
       expect(res.statusCode).toEqual(401);
     });
   });
+
+  describe('OTP Login Flow (/api/auth/login-otp/*)', () => {
+    beforeEach(async () => {
+      await request(app).post('/api/auth/register').send(testUser);
+    });
+
+    it('should request OTP and verify successfully', async () => {
+      const reqRes = await request(app)
+        .post('/api/auth/login-otp/request')
+        .send(testUser);
+
+      expect(reqRes.statusCode).toEqual(200);
+      expect(reqRes.body.otpRequired).toBe(true);
+      expect(reqRes.body.devOtp).toMatch(/^\d{6}$/);
+
+      const verifyRes = await request(app)
+        .post('/api/auth/login-otp/verify')
+        .send({ email: testUser.email, otp: reqRes.body.devOtp });
+
+      expect(verifyRes.statusCode).toEqual(200);
+      expect(verifyRes.body).toHaveProperty('token');
+      expect(verifyRes.body.user.email).toEqual(testUser.email);
+    });
+
+    it('should reject an incorrect OTP', async () => {
+      await request(app)
+        .post('/api/auth/login-otp/request')
+        .send(testUser);
+
+      const verifyRes = await request(app)
+        .post('/api/auth/login-otp/verify')
+        .send({ email: testUser.email, otp: '000000' });
+
+      expect(verifyRes.statusCode).toEqual(400);
+      expect(verifyRes.body).toHaveProperty('error');
+    });
+  });
+
+  describe('Google OAuth (/api/auth/google*)', () => {
+    it('should return google config status', async () => {
+      const res = await request(app).get('/api/auth/google-config');
+      expect(res.statusCode).toEqual(200);
+      expect(res.body).toHaveProperty('enabled');
+    });
+
+    it('should fail with 400 when credential is missing', async () => {
+      const res = await request(app).post('/api/auth/google').send({});
+      expect(res.statusCode).toEqual(400);
+    });
+  });
 });

@@ -19,13 +19,13 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "https://checkout.razorpay.com", "https://checkout.payu.in", "https://test.payu.in"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://checkout.razorpay.com", "https://checkout.payu.in", "https://test.payu.in", "https://accounts.google.com"],
       scriptSrcAttr: ["'none'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
       imgSrc: ["'self'", "data:", "blob:", "https://*"],
-      frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com", "https://secure.payu.in", "https://test.payu.in"],
-      connectSrc: ["'self'", "https://api.razorpay.com", "https://lumberjack.razorpay.com", "https://secure.payu.in", "https://test.payu.in", "https://*.railway.app", "https://*.upstash.io", "https://api.groq.com", "http://localhost:*", "ws://localhost:*"],
+      frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com", "https://secure.payu.in", "https://test.payu.in", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://api.razorpay.com", "https://lumberjack.razorpay.com", "https://secure.payu.in", "https://test.payu.in", "https://accounts.google.com", "https://*.railway.app", "https://*.upstash.io", "https://api.groq.com", "http://localhost:*", "ws://localhost:*"],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
     }

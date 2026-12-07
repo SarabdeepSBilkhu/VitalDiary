@@ -11,4 +11,13 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.')
 });
 
-module.exports = { registerSchema, loginSchema };
+const otpVerifySchema = z.object({
+  email: z.string().email('Must be a valid email address.').toLowerCase().trim(),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits.')
+});
+
+const googleAuthSchema = z.object({
+  credential: z.string().min(1, 'Google credential token is required.')
+});
+
+module.exports = { registerSchema, loginSchema, otpVerifySchema, googleAuthSchema };

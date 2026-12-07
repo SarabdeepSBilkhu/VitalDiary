@@ -135,9 +135,23 @@ async function initDatabase(retries = 15, delay = 4000) {
           subscription_plan TEXT DEFAULT NULL,
           subscription_id TEXT DEFAULT NULL,
           subscription_current_period_end DATETIME DEFAULT NULL,
+          google_id TEXT DEFAULT NULL,
+          auth_provider TEXT NOT NULL DEFAULT 'local',
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
       `);
+
+      // Safe column migrations for existing databases
+      for (const alterSql of [
+        `ALTER TABLE users ADD COLUMN google_id TEXT DEFAULT NULL`,
+        `ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'`
+      ]) {
+        try {
+          await dbQuery.run(alterSql);
+        } catch {
+          // Column already exists
+        }
+      }
 
       // 2. Vitals Table (Blood pressure, heart rate, spo2, temperature)
       await dbQuery.run(`
@@ -238,6 +252,21 @@ async function initDatabase(retries = 15, delay = 4000) {
         )
       `);
 
+      // 9. Auth OTPs Table (for email OTP login verification)
+      await dbQuery.run(`
+        CREATE TABLE IF NOT EXISTS auth_otps (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          email TEXT NOT NULL,
+          otp_hash TEXT NOT NULL,
+          expires_at DATETIME NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          used INTEGER NOT NULL DEFAULT 0,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+      `);
+
       // Clean up deprecated caregiver_links table if it exists
       await dbQuery.run(`DROP TABLE IF EXISTS caregiver_links`);
 
@@ -248,6 +277,7 @@ async function initDatabase(retries = 15, delay = 4000) {
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_reports_user_time ON reports(user_id, timestamp DESC)`);
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_medications_user_name ON medications(user_id, name)`);
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_audit_log_user ON audit_log(user_id, timestamp DESC)`);
+      await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_auth_otps_email ON auth_otps(email, used, expires_at)`);
 
       console.log('Database schemas successfully verified/created.');
       isDbReady = true;
