@@ -272,42 +272,34 @@ cp .env.example .env   # fill in your values
 ## Environment Variables
 
 ```env
-PORT=8080
-JWT_SECRET=your-secret-key-change-in-production
-ENCRYPTION_KEY=your-32-char-hex-key-change-in-production
-
-# PostgreSQL (omit to use SQLite locally)
+# PostgreSQL Database Configuration
 DATABASE_URL=
-DATABASE_PRIVATE_URL=
 
-# Upstash Redis caching (optional)
+# VitalDiary Configuration
+GROQ_API_KEY=
+JWT_SECRET=
+
+# Redis Configuration
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 
-# Groq AI assistant
-GROQ_API_KEY=your_groq_api_key
-
-# Google OAuth 2.0 (Web Client ID)
+# Google OAuth Configuration
 GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 
-# OTP Email Delivery (HTTPS API for Railway Hobby/Free, or SMTP for Pro/local)
+# Email OTP Delivery
 BREVO_API_KEY=
-RESEND_API_KEY=
-SMTP_FROM=noreply@vitaldiary.app
-# Optional SMTP (local dev / Railway Pro):
-# SMTP_HOST=
-# SMTP_PORT=587
-# SMTP_USER=
-# SMTP_PASS=
+SMTP_FROM=
 
-# Payments (Razorpay & PayU)
+# Razorpay Gateway
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
+
+# PayU Gateway
 PAYU_MERCHANT_KEY=
 PAYU_MERCHANT_SALT=
-PAYU_MODE=production
-PUBLIC_APP_URL=https://vitaldiary.app
+PAYU_MODE=
 ```
 
 ---
