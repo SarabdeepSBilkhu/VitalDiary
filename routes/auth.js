@@ -162,10 +162,15 @@ router.post('/login-otp/request', validate(loginSchema), async (req, res) => {
       [user.id]
     );
     if (latestOtp?.created_at) {
-      const ts = latestOtp.created_at.includes('T') || latestOtp.created_at.endsWith('Z')
-        ? latestOtp.created_at
-        : `${latestOtp.created_at.replace(' ', 'T')}Z`;
-      const elapsedMs = Date.now() - new Date(ts).getTime();
+      const raw = latestOtp.created_at;
+      const createdMs = raw instanceof Date
+        ? raw.getTime()
+        : new Date(
+            String(raw).includes('T') || String(raw).endsWith('Z')
+              ? raw
+              : `${String(raw).replace(' ', 'T')}Z`
+          ).getTime();
+      const elapsedMs = Date.now() - createdMs;
       if (Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < OTP_RESEND_COOLDOWN_MS) {
         const retryAfterSeconds = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000);
         return res.status(429).json({

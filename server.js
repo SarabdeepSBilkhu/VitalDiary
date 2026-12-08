@@ -31,6 +31,7 @@ app.use(helmet({
     }
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   hsts: {
     maxAge: 31536000,
     includeSubDomains: true,
