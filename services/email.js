@@ -36,10 +36,132 @@ function getTransporter() {
 }
 
 /**
+ * Builds branded HTML and plain-text templates for VitalDiary login OTP emails.
+ */
+function buildOtpEmailTemplate(toEmail, otpCode) {
+  const year = new Date().getFullYear();
+  const appUrl = (process.env.PUBLIC_APP_URL || 'https://vitaldiary.app').replace(/\/$/, '');
+
+  const text = [
+    'VitalDiary — Login Verification',
+    '================================',
+    '',
+    `A sign-in was requested for your VitalDiary account (${toEmail}).`,
+    '',
+    `Your 6-digit verification code: ${otpCode}`,
+    '',
+    'This code expires in 10 minutes.',
+    '',
+    'Security Notice:',
+    '- Never share this code with anyone. VitalDiary will never ask you for it.',
+    '- If you did not attempt to sign in, you can safely ignore this email or change your password.',
+    '',
+    `VitalDiary • ${appUrl}`
+  ].join('\n');
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitalDiary Verification Code</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(15,23,42,0.08);">
+          
+          <!-- Branded Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#090d16 0%,#111827 100%);padding:28px 32px;text-align:center;border-bottom:3px solid #00a2ff;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00a2ff,#009cf6);text-align:center;line-height:36px;font-size:18px;color:#ffffff;font-weight:700;">
+                      ♥
+                    </div>
+                  </td>
+                  <td style="vertical-align:middle;text-align:left;">
+                    <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Vital<span style="color:#99daff;">Diary</span></span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:8px 0 0;font-size:12px;color:#94a3b8;letter-spacing:0.03em;">
+                Personal Health Intelligence &amp; Clinical Tracking
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:32px 32px 24px;">
+              <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#0f172a;">
+                Verify your sign-in
+              </h1>
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
+                We received a login request for <strong style="color:#0f172a;">${toEmail}</strong>. Enter the 6-digit verification code below to access your health diary:
+              </p>
+
+              <!-- OTP Code Box -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;">
+                <tr>
+                  <td align="center" style="background-color:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:12px;padding:20px 16px;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#0284c7;margin-bottom:8px;">
+                      Verification Code
+                    </div>
+                    <div style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#0f172a;line-height:1.2;padding-left:10px;">
+                      ${otpCode}
+                    </div>
+                    <div style="margin-top:10px;font-size:12px;color:#0369a1;font-weight:500;">
+                      Valid for 10 minutes
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Security Notice -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="background-color:#f8fafc;border-left:3px solid #00a2ff;border-radius:6px;padding:12px 14px;">
+                    <p style="margin:0;font-size:12px;line-height:1.55;color:#475569;">
+                      <strong style="color:#0f172a;">Security tip:</strong> Never share this code with anyone — VitalDiary will never ask for it by phone, chat, or email. If you didn't try to sign in, you can safely ignore this message.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:18px 32px;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
+                Sent by <strong style="color:#334155;">VitalDiary Security</strong> •
+                <a href="${appUrl}" style="color:#0284c7;text-decoration:none;">vitaldiary.app</a>
+              </p>
+              <p style="margin:0;font-size:11px;color:#94a3b8;">
+                &copy; ${year} VitalDiary. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  return { text, html };
+}
+
+/**
  * Sends a 6-digit login verification OTP to the user's email.
  * Priority:
- *  1. Brevo HTTPS API (BREVO_API_KEY) — works on Railway Free plan (port 443)
- *  2. Resend HTTPS API (RESEND_API_KEY) — works on Railway Free plan (port 443)
+ *  1. Brevo HTTPS API (BREVO_API_KEY) — works on Railway Free/Hobby plan (port 443)
+ *  2. Resend HTTPS API (RESEND_API_KEY) — works on Railway Free/Hobby plan (port 443)
  *  3. Nodemailer SMTP (SMTP_USER + SMTP_PASS) — works locally or on Railway Pro
  *  4. Console fallback in dev/test
  * @returns {Promise<{ delivered: boolean }>}
@@ -51,22 +173,8 @@ async function sendOtpEmail(toEmail, otpCode) {
   }
 
   const fromAddress = (process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@vitaldiary.app').trim();
-  const subject = `${otpCode} is your VitalDiary login verification code`;
-  const text = `Your VitalDiary login verification code is: ${otpCode}\n\nThis code expires in 10 minutes. If you did not attempt to sign in, please ignore this email or change your password.`;
-  const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-        <h2 style="margin: 0 0 12px; color: #111827;">VitalDiary Login Verification</h2>
-        <p style="color: #4b5563; font-size: 14px; line-height: 1.5;">
-          Enter the following 6-digit verification code to complete your sign in:
-        </p>
-        <div style="margin: 20px 0; padding: 16px; background: #f3f4f6; border-radius: 8px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #111827;">
-          ${otpCode}
-        </div>
-        <p style="color: #6b7280; font-size: 12px;">
-          This code expires in 10 minutes. Never share this code with anyone.
-        </p>
-      </div>
-    `;
+  const subject = `${otpCode} is your VitalDiary verification code`;
+  const { text, html } = buildOtpEmailTemplate(toEmail, otpCode);
 
   // 1. Brevo HTTPS API (works on Railway Free plan)
   const brevoKey = (process.env.BREVO_API_KEY || '').trim();
