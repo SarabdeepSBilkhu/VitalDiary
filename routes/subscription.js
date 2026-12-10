@@ -5,6 +5,7 @@ const Razorpay = require('razorpay');
 const { dbQuery } = require('../database');
 const authenticateToken = require('../middleware/auth');
 const { attachSubscription } = require('../middleware/subscription');
+const { sendSubscriptionReceiptEmail } = require('../services/email');
 
 // Initialize Razorpay client with fallback handling if keys are not yet in .env
 let razorpayInstance = null;
@@ -249,6 +250,15 @@ router.post('/verify-payment', authenticateToken, async (req, res) => {
       [selectedPlan.id, subscriptionRef, expiresAt, req.user.id]
     );
 
+    sendSubscriptionReceiptEmail({
+      toEmail: req.user.email,
+      planName: selectedPlan.name,
+      amountINR: selectedPlan.priceINR,
+      paymentId: subscriptionRef,
+      gateway: 'Razorpay',
+      periodEnd: expiresAt
+    }).catch(err => console.warn('[Email] Razorpay receipt send failed:', err.message));
+
     res.json({
       success: true,
       message: `Payment verified! You are now subscribed to ${selectedPlan.name}.`,
@@ -465,6 +475,22 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
           [planId, subscription?.id || payment?.id, expiresAt, userId]
         );
         console.info(`[Webhook] subscription.charged — Extended Premium for user ${userId} until ${expiresAt}`);
+        const chargedPlan = PLANS[planId] || PLANS.monthly;
+        let userEmail = subscription?.notes?.userEmail || payment?.notes?.userEmail || payment?.email;
+        if (!userEmail) {
+          const u = await dbQuery.get('SELECT email FROM users WHERE id = ?', [userId]).catch(() => null);
+          userEmail = u?.email;
+        }
+        if (userEmail) {
+          sendSubscriptionReceiptEmail({
+            toEmail: userEmail,
+            planName: chargedPlan.name,
+            amountINR: chargedPlan.priceINR,
+            paymentId: subscription?.id || payment?.id,
+            gateway: 'Razorpay AutoPay',
+            periodEnd: expiresAt
+          }).catch(err => console.warn('[Email] Renewal receipt send failed:', err.message));
+        }
       } else {
         console.warn('[Webhook] subscription.charged — could not resolve userId', subscription?.notes);
       }
@@ -662,6 +688,22 @@ router.post('/payu/return', async (req, res) => {
       [planId, txnid, expiresAt, userId]
     );
     console.info(`[PayU] Payment success for user ${userId}. Upgraded until ${expiresAt}`);
+    const paidPlan = PLANS[planId] || PLANS.monthly;
+    let payuUserEmail = email;
+    if (!payuUserEmail) {
+      const u = await dbQuery.get('SELECT email FROM users WHERE id = ?', [userId]).catch(() => null);
+      payuUserEmail = u?.email;
+    }
+    if (payuUserEmail) {
+      sendSubscriptionReceiptEmail({
+        toEmail: payuUserEmail,
+        planName: paidPlan.name,
+        amountINR: amount || paidPlan.priceINR,
+        paymentId: txnid,
+        gateway: 'PayU',
+        periodEnd: expiresAt
+      }).catch(err => console.warn('[Email] PayU receipt send failed:', err.message));
+    }
   } else {
     console.warn(`[PayU] Payment return status: ${status} for txn: ${txnid}`);
   }

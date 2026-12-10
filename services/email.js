@@ -79,12 +79,10 @@ function buildOtpEmailTemplate(toEmail, otpCode) {
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
                 <tr>
                   <td style="vertical-align:middle;padding-right:10px;">
-                    <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00a2ff,#009cf6);text-align:center;line-height:36px;font-size:18px;color:#ffffff;font-weight:700;">
-                      ♥
-                    </div>
+                    <img src="${appUrl}/logoEmail.png" alt="VitalDiary" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:10px;border:0;outline:none;text-decoration:none;" />
                   </td>
                   <td style="vertical-align:middle;text-align:left;">
-                    <span style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Vital<span style="color:#99daff;">Diary</span></span>
+                    <span style="font-size:24px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Vital<span style="color:#99daff;">Diary</span></span>
                   </td>
                 </tr>
               </table>
@@ -158,25 +156,21 @@ function buildOtpEmailTemplate(toEmail, otpCode) {
 }
 
 /**
- * Sends a 6-digit login verification OTP to the user's email.
- * Priority:
+ * Shared email delivery transport:
  *  1. Brevo HTTPS API (BREVO_API_KEY) — works on Railway Free/Hobby plan (port 443)
  *  2. Resend HTTPS API (RESEND_API_KEY) — works on Railway Free/Hobby plan (port 443)
  *  3. Nodemailer SMTP (SMTP_USER + SMTP_PASS) — works locally or on Railway Pro
  *  4. Console fallback in dev/test
- * @returns {Promise<{ delivered: boolean }>}
  */
-async function sendOtpEmail(toEmail, otpCode) {
+async function deliverEmail({ to, subject, text, html, senderName = 'VitalDiary', logTag = 'Email' }) {
   if (process.env.NODE_ENV === 'test') {
-    console.info(`\n[OTP Email Fallback] To: ${toEmail} | Verification Code: ${otpCode} (valid 10 mins)\n`);
+    console.info(`[${logTag} Test Fallback] To: ${to} | Subject: ${subject}`);
     return { delivered: false };
   }
 
   const fromAddress = (process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@vitaldiary.app').trim();
-  const subject = `${otpCode} is your VitalDiary verification code`;
-  const { text, html } = buildOtpEmailTemplate(toEmail, otpCode);
 
-  // 1. Brevo HTTPS API (works on Railway Free plan)
+  // 1. Brevo HTTPS API (works on Railway Free/Hobby plan)
   const brevoKey = (process.env.BREVO_API_KEY || '').trim();
   if (brevoKey) {
     const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -187,8 +181,8 @@ async function sendOtpEmail(toEmail, otpCode) {
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        sender: { name: 'VitalDiary Security', email: fromAddress },
-        to: [{ email: toEmail }],
+        sender: { name: senderName, email: fromAddress },
+        to: [{ email: to }],
         subject,
         htmlContent: html,
         textContent: text
@@ -199,11 +193,11 @@ async function sendOtpEmail(toEmail, otpCode) {
       throw new Error(`Brevo API error (${resp.status}): ${errText}`);
     }
     const data = await resp.json().catch(() => ({}));
-    console.info(`[Brevo] OTP email accepted for ${toEmail} (from: ${fromAddress}, messageId: ${data.messageId || 'n/a'})`);
+    console.info(`[Brevo] ${logTag} accepted for ${to} (from: ${fromAddress}, messageId: ${data.messageId || 'n/a'})`);
     return { delivered: true };
   }
 
-  // 2. Resend HTTPS API (works on Railway Free plan)
+  // 2. Resend HTTPS API (works on Railway Free/Hobby plan)
   const resendKey = (process.env.RESEND_API_KEY || '').trim();
   if (resendKey) {
     const resp = await fetch('https://api.resend.com/emails', {
@@ -213,8 +207,8 @@ async function sendOtpEmail(toEmail, otpCode) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        from: `VitalDiary Security <${fromAddress}>`,
-        to: [toEmail],
+        from: `${senderName} <${fromAddress}>`,
+        to: [to],
         subject,
         html,
         text
@@ -230,13 +224,13 @@ async function sendOtpEmail(toEmail, otpCode) {
   // 3. Nodemailer SMTP (local dev or Railway Pro)
   const transporter = getTransporter();
   if (!transporter) {
-    console.info(`\n[OTP Email Fallback] To: ${toEmail} | Verification Code: ${otpCode} (valid 10 mins)\n`);
+    console.info(`[${logTag} Fallback] To: ${to} | Subject: ${subject}`);
     return { delivered: false };
   }
 
   await transporter.sendMail({
-    from: `"VitalDiary Security" <${fromAddress}>`,
-    to: toEmail,
+    from: `"${senderName}" <${fromAddress}>`,
+    to,
     subject,
     text,
     html
@@ -245,4 +239,174 @@ async function sendOtpEmail(toEmail, otpCode) {
   return { delivered: true };
 }
 
-module.exports = { sendOtpEmail };
+/**
+ * Sends a 6-digit login verification OTP to the user's email.
+ * @returns {Promise<{ delivered: boolean }>}
+ */
+async function sendOtpEmail(toEmail, otpCode) {
+  if (process.env.NODE_ENV === 'test') {
+    console.info(`\n[OTP Email Fallback] To: ${toEmail} | Verification Code: ${otpCode} (valid 10 mins)\n`);
+    return { delivered: false };
+  }
+
+  const subject = `${otpCode} is your VitalDiary verification code`;
+  const { text, html } = buildOtpEmailTemplate(toEmail, otpCode);
+
+  return deliverEmail({
+    to: toEmail,
+    subject,
+    text,
+    html,
+    senderName: 'VitalDiary Security',
+    logTag: 'OTP email'
+  });
+}
+
+/**
+ * Sends a branded payment confirmation & receipt email when a Pro/Premium subscription is paid.
+ */
+async function sendSubscriptionReceiptEmail({ toEmail, planName, amountINR, paymentId, gateway, periodEnd }) {
+  if (!toEmail) return { delivered: false };
+
+  const year = new Date().getFullYear();
+  const appUrl = (process.env.PUBLIC_APP_URL || 'https://vitaldiary.app').replace(/\/$/, '');
+  const formattedEnd = periodEnd
+    ? new Date(periodEnd).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })
+    : 'Active';
+  const formattedAmount = amountINR != null ? `₹${Number(amountINR).toLocaleString('en-IN')}` : 'Paid';
+  const gatewayLabel = gateway || 'Online Payment';
+
+  const subject = `Payment Confirmed — ${planName} | VitalDiary`;
+
+  const text = [
+    'VitalDiary — Payment Confirmation',
+    '=================================',
+    '',
+    `Thank you for upgrading to ${planName}!`,
+    '',
+    `Account: ${toEmail}`,
+    `Plan: ${planName}`,
+    `Amount Paid: ${formattedAmount}`,
+    `Payment / Subscription ID: ${paymentId || 'N/A'}`,
+    `Gateway: ${gatewayLabel}`,
+    `Active Until: ${formattedEnd}`,
+    '',
+    `Open VitalDiary: ${appUrl}`,
+    '',
+    `VitalDiary • ${appUrl}`
+  ].join('\n');
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitalDiary Payment Receipt</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(15,23,42,0.08);">
+          
+          <!-- Branded Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#090d16 0%,#111827 100%);padding:28px 32px;text-align:center;border-bottom:3px solid #22c55e;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <img src="${appUrl}/logoEmail.png" alt="VitalDiary" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:10px;border:0;outline:none;text-decoration:none;" />
+                  </td>
+                  <td style="vertical-align:middle;text-align:left;">
+                    <span style="font-size:24px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Vital<span style="color:#99daff;">Diary</span></span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:8px 0 0;font-size:12px;color:#94a3b8;letter-spacing:0.03em;">
+                Personal Health Intelligence &amp; Clinical Tracking
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:32px 32px 24px;">
+              <div style="display:inline-block;background-color:#dcfce7;color:#15803d;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;padding:4px 10px;border-radius:99px;margin-bottom:12px;">
+                Payment Confirmed
+              </div>
+              <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#0f172a;">
+                Welcome to VitalDiary Premium
+              </h1>
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
+                Thank you for your payment! Your <strong style="color:#0f172a;">${planName}</strong> subscription is now active for <strong style="color:#0f172a;">${toEmail}</strong>.
+              </p>
+
+              <!-- Receipt Details Table -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 24px;">
+                <tr>
+                  <td style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#64748b;">Plan</td>
+                  <td align="right" style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:600;color:#0f172a;">${planName}</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#64748b;">Amount Paid</td>
+                  <td align="right" style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#15803d;">${formattedAmount}</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#64748b;">Payment Method</td>
+                  <td align="right" style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:600;color:#0f172a;">${gatewayLabel}</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#64748b;">Reference ID</td>
+                  <td align="right" style="padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;font-family:monospace;color:#334155;">${paymentId || 'N/A'}</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 18px;font-size:13px;color:#64748b;">Active Until</td>
+                  <td align="right" style="padding:14px 18px;font-size:13px;font-weight:600;color:#0f172a;">${formattedEnd}</td>
+                </tr>
+              </table>
+
+              <!-- CTA Button -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center">
+                    <a href="${appUrl}" style="display:inline-block;background:linear-gradient(135deg,#00a2ff,#009cf6);color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:10px;">
+                      Open VitalDiary
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:18px 32px;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
+                Sent by <strong style="color:#334155;">VitalDiary Billing</strong> •
+                <a href="${appUrl}" style="color:#0284c7;text-decoration:none;">vitaldiary.app</a>
+              </p>
+              <p style="margin:0;font-size:11px;color:#94a3b8;">
+                &copy; ${year} VitalDiary. All rights reserved.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  return deliverEmail({
+    to: toEmail,
+    subject,
+    text,
+    html,
+    senderName: 'VitalDiary Billing',
+    logTag: 'Subscription receipt'
+  });
+}
+
+module.exports = { sendOtpEmail, sendSubscriptionReceiptEmail };
