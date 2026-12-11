@@ -26,7 +26,7 @@ app.use(helmet({
       imgSrc: ["'self'", "data:", "blob:", "https://*"],
       frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com", "https://secure.payu.in", "https://test.payu.in", "https://accounts.google.com"],
       connectSrc: ["'self'", "https://api.razorpay.com", "https://lumberjack.razorpay.com", "https://secure.payu.in", "https://test.payu.in", "https://accounts.google.com", "https://*.railway.app", "https://*.upstash.io", "https://api.groq.com", "http://localhost:*", "ws://localhost:*"],
-      formAction: ["'self'", "https://secure.payu.in", "https://test.payu.in"],
+      formAction: ["'self'", "https://payu.in", "https://*.payu.in"],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null
     }
