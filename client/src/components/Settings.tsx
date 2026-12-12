@@ -1,9 +1,9 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  Settings as SettingsIcon, LogOut, Download, FileText, Activity, Droplet, Weight,
+  Settings as SettingsIcon, LogOut, Download, FileText, Activity, Droplet, Thermometer, Weight,
   Upload, Database, AlertOctagon, CalendarRange, SlidersHorizontal, X, Check,
-  Sparkles, Crown, ArrowRight
+  Sparkles, Crown, ArrowRight, Search, ChevronDown
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { Chart, registerables } from 'chart.js';
@@ -130,6 +130,7 @@ export const Settings: React.FC<SettingsProps> = ({
   // ── Export parameter selection state ──────────────────────────────────────────
   const [pdfIncludes, setPdfIncludes] = useState({
     vitals: true,
+    temperature: true,
     glucose: true,
     weight: true,
     reports: true
@@ -137,6 +138,8 @@ export const Settings: React.FC<SettingsProps> = ({
   const [showSectionsModal, setShowSectionsModal] = useState(false);
   const sectionsTriggerRef = useRef<HTMLButtonElement>(null);
   const sectionsCloseRef = useRef<HTMLButtonElement>(null);
+  const [reportSearch, setReportSearch] = useState('');
+  const [collapsedReportDates, setCollapsedReportDates] = useState<Set<string>>(() => new Set());
 
   // Selected medical report IDs for PDF export
   const [selectedReportIds, setSelectedReportIds] = useState<string[]>(() => reports.map(r => r.id));
@@ -226,14 +229,27 @@ export const Settings: React.FC<SettingsProps> = ({
 
   const exportRecordCounts = useMemo(() => ({
     vitals: countByRange(vitals, exportRange.from, exportRange.to),
+    temperature: countByRange(
+      vitals.filter(v => v.temperature !== null && v.temperature !== undefined && Number.isFinite(Number(v.temperature))),
+      exportRange.from,
+      exportRange.to
+    ),
     glucose: countByRange(glucose, exportRange.from, exportRange.to),
     weight: countByRange(weights, exportRange.from, exportRange.to),
   }), [vitals, glucose, weights, exportRange]);
+  const matchingReports = useMemo(() => {
+    const query = reportSearch.trim().toLocaleLowerCase();
+    return reports.filter(report =>
+      !query || [report.title, getReportTypeFromRecord(report), report.notes]
+        .some(value => value?.toLocaleLowerCase().includes(query))
+    );
+  }, [reports, reportSearch]);
   const selectedSectionCount = Object.values(pdfIncludes).filter(Boolean).length;
 
   const setAllPdfSections = (included: boolean) => {
     setPdfIncludes({
       vitals: included,
+      temperature: included,
       glucose: included,
       weight: included,
       reports: included,
@@ -254,13 +270,30 @@ export const Settings: React.FC<SettingsProps> = ({
     const vitalsFiltered = filterByRange(vitals, exportRange.from, exportRange.to);
     const glucoseFiltered = filterByRange(glucose, exportRange.from, exportRange.to);
     const weightsFiltered = filterByRange(weights, exportRange.from, exportRange.to);
+    const temperatureReadings = vitalsFiltered.filter(v =>
+      v.temperature !== null && v.temperature !== undefined && Number.isFinite(Number(v.temperature))
+    );
+    const temperatureUnit = temperatureReadings[0]?.temperature_unit === 'F' ? 'F' : 'C';
+    const convertTemperature = (reading: VitalsRecord) => {
+      const value = Number(reading.temperature);
+      if (temperatureUnit === 'F' && reading.temperature_unit !== 'F') return value * 9 / 5 + 32;
+      if (temperatureUnit === 'C' && reading.temperature_unit === 'F') return (value - 32) * 5 / 9;
+      return value;
+    };
+    const avgTemperature = temperatureReadings.length
+      ? temperatureReadings.reduce((sum, reading) => sum + convertTemperature(reading), 0) / temperatureReadings.length
+      : null;
     const selectedReportsToExport = pdfIncludes.reports
       ? reports
           .filter(r => selectedReportIds.includes(r.id))
           .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       : [];
 
-    const hasContent = vitalsFiltered.length > 0 || glucoseFiltered.length > 0 || weightsFiltered.length > 0 || selectedReportsToExport.length > 0
+    const hasContent = (pdfIncludes.vitals && vitalsFiltered.length > 0)
+      || (pdfIncludes.temperature && temperatureReadings.length > 0)
+      || (pdfIncludes.glucose && glucoseFiltered.length > 0)
+      || (pdfIncludes.weight && weightsFiltered.length > 0)
+      || selectedReportsToExport.length > 0
       || [profile.name, profile.age, profile.gender, profile.bloodGroup, profile.height, profile.allergies, profile.emergencyContact]
         .some(v => v?.trim());
 
@@ -403,11 +436,24 @@ export const Settings: React.FC<SettingsProps> = ({
 
     // ─── Section 1: 30-day vitals ────────────────────────────────────────────
 
-    if (pdfIncludes.vitals) {
-      const vitalsCols = [
-      { name: "Date & Time", x: 16 }, { name: "BP mmHg", x: 57 },
-      { name: "HR (bpm)", x: 81 }, { name: "SpO2", x: 103 },
-      { name: "Temp", x: 120 }, { name: "Status", x: 137 }, { name: "Notes", x: 164 }
+    if (pdfIncludes.vitals || pdfIncludes.temperature) {
+    const includeVitals = pdfIncludes.vitals;
+    const includeTemperature = pdfIncludes.temperature;
+    const sectionTitle = includeVitals && includeTemperature
+      ? 'VITALS & TEMPERATURE'
+      : includeTemperature ? 'BODY TEMPERATURE' : 'VITALS';
+    const sectionRows = includeVitals ? vitalsFiltered : temperatureReadings;
+    const notesX = includeVitals ? (includeTemperature ? 169 : 165) : 120;
+    const vitalsCols = [
+      { name: "Date & Time", x: 16 },
+      ...(includeVitals ? [
+        { name: "BP mmHg", x: 60 },
+        { name: "HR (bpm)", x: 88 },
+        { name: "SpO2", x: 110 },
+        { name: "Status", x: 128 },
+      ] : []),
+      ...(includeTemperature ? [{ name: "Temp", x: includeVitals ? 150 : 80 }] : []),
+      { name: "Notes", x: notesX },
     ];
 
     const bpReadings = vitalsFiltered.filter(v => v.systolic != null && v.diastolic != null && !isNaN(Number(v.systolic)) && !isNaN(Number(v.diastolic)));
@@ -419,29 +465,26 @@ export const Settings: React.FC<SettingsProps> = ({
     const avgSpo2Period = spo2Readings.length
       ? Math.round(spo2Readings.reduce((a, b) => a + Number(b.spo2 || 0), 0) / spo2Readings.length)
       : 0;
-    const temperatureReadings = vitalsFiltered.filter(v =>
-      v.temperature !== null && v.temperature !== undefined && Number.isFinite(Number(v.temperature))
-    );
-    const temperatureUnit = temperatureReadings[0]?.temperature_unit === 'F' ? 'F' : 'C';
-    const convertTemperature = (reading: VitalsRecord) => {
-      const value = Number(reading.temperature);
-      if (temperatureUnit === 'F' && reading.temperature_unit !== 'F') return value * 9 / 5 + 32;
-      if (temperatureUnit === 'C' && reading.temperature_unit === 'F') return (value - 32) * 5 / 9;
-      return value;
-    };
-    const avgTemperature = temperatureReadings.length
-      ? temperatureReadings.reduce((sum, reading) => sum + convertTemperature(reading), 0) / temperatureReadings.length
-      : null;
-
-    drawSummaryBox(`VITALS SUMMARY — ${periodLabel} (${vitalsFiltered.length} readings)`, [
-      `Average Blood Pressure:  ${avgSysPeriod ? `${avgSysPeriod}/${avgDiaPeriod} mmHg` : 'N/A'}`,
-      `Average Heart Rate:      ${avgHrPeriod ? `${avgHrPeriod} bpm` : 'N/A'}`,
-      `Average SpO2:            ${avgSpo2Period ? `${avgSpo2Period}%` : 'N/A'}`,
-      `Average Temperature:     ${avgTemperature !== null ? `${avgTemperature.toFixed(1)} °${temperatureUnit}` : 'N/A'}`,
-    ]);
+    const summaryLines: string[] = [];
+    if (includeVitals) {
+      summaryLines.push(
+        `Average Blood Pressure:  ${avgSysPeriod ? `${avgSysPeriod}/${avgDiaPeriod} mmHg` : 'N/A'}`,
+        `Average Heart Rate:      ${avgHrPeriod ? `${avgHrPeriod} bpm` : 'N/A'}`,
+        `Average SpO2:            ${avgSpo2Period ? `${avgSpo2Period}%` : 'N/A'}`
+      );
+    }
+    if (includeTemperature) {
+      summaryLines.push(
+        `Average Temperature:     ${avgTemperature !== null ? `${avgTemperature.toFixed(1)} °${temperatureUnit}` : 'N/A'}`
+      );
+    }
+    drawSummaryBox(`${sectionTitle} SUMMARY — ${periodLabel} (${sectionRows.length} readings)`, summaryLines);
 
     // ── Vitals charts (BP, Heart Rate, SpO2 — three separate charts) ─────────
-    if (isPremium && vitalsFiltered.length > 1) {
+    if (isPremium && (
+      (includeVitals && vitalsFiltered.length > 1) ||
+      (includeTemperature && temperatureReadings.length > 1)
+    )) {
       const vitalsChronological = [...vitalsFiltered].reverse();
       const vitalsLabels = vitalsChronological.map(v =>
         new Date(v.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -457,7 +500,7 @@ export const Settings: React.FC<SettingsProps> = ({
       });
 
       // Blood Pressure chart
-      const bpPng = await renderChartToPng({
+      const bpPng = includeVitals ? await renderChartToPng({
         type: 'line',
         data: {
           labels: vitalsLabels,
@@ -467,7 +510,7 @@ export const Settings: React.FC<SettingsProps> = ({
           ]
         },
         options: vChartOpts('mmHg')
-      });
+      }) : null;
       if (bpPng) {
         ensurePageSpace(70);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
@@ -478,7 +521,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
       // Heart Rate chart
       const hrData = vitalsChronological.map(v => (v.hr !== null && v.hr !== undefined ? v.hr : null));
-      const hrPng = hrData.some(v => v !== null) ? await renderChartToPng({
+      const hrPng = includeVitals && hrData.some(v => v !== null) ? await renderChartToPng({
         type: 'line',
         data: {
           labels: vitalsLabels,
@@ -498,7 +541,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
       // SpO2 chart (only if data exists)
       const spo2Data = vitalsChronological.map(v => v.spo2 ?? null);
-      if (spo2Data.some(v => v !== null)) {
+      if (includeVitals && spo2Data.some(v => v !== null)) {
         const spo2Png = await renderChartToPng({
           type: 'line',
           data: {
@@ -518,7 +561,7 @@ export const Settings: React.FC<SettingsProps> = ({
         }
       }
 
-      if (temperatureReadings.length > 1) {
+      if (includeTemperature && temperatureReadings.length > 1) {
         const temperatureChronological = [...temperatureReadings].reverse();
         const temperatureLabels = temperatureChronological.map(v =>
           new Date(v.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -552,28 +595,32 @@ export const Settings: React.FC<SettingsProps> = ({
     }
 
 
-    drawHeader(`1. VITALS & TEMPERATURE (${periodLabel})`, vitalsCols);
+    drawHeader(`1. ${sectionTitle} (${periodLabel})`, vitalsCols);
 
-    if (vitalsFiltered.length === 0) {
-      doc.text(`No vitals recorded in the selected period.`, 16, y); y += 10;
+    if (sectionRows.length === 0) {
+      doc.text(`No selected readings recorded in the selected period.`, 16, y); y += 10;
     } else {
-      vitalsFiltered.forEach(v => {
-        if (y + 7 > 280) drawContinuationHeader("1. VITALS & TEMPERATURE (Cont.)", vitalsCols);
+      sectionRows.forEach(v => {
+        if (y + 7 > 280) drawContinuationHeader(`1. ${sectionTitle} (Cont.)`, vitalsCols);
         doc.setFontSize(8);
-        const bpStatus = (v.systolic != null && v.diastolic != null) 
+        const bpStatus = includeVitals && v.systolic != null && v.diastolic != null
           ? evaluateBP(v.systolic, v.diastolic).status
               .replace("Stage 1 Hypertension", "Stage 1 HTN")
               .replace("Stage 2 Hypertension", "Stage 2 HTN")
               .replace("Hypertensive Crisis", "Crisis")
           : '--';
-        const noteLines = doc.splitTextToSize(v.notes || '', 28).slice(0, 2);
+        const noteLines = doc.splitTextToSize(v.notes || '', 196 - notesX).slice(0, 2);
         doc.text(fmtDT(v.timestamp), 16, y);
-        doc.text(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : 'N/A', 57, y);
-        doc.text(v.hr != null ? `${v.hr}` : 'N/A', 81, y);
-        doc.text(v.spo2 != null ? `${v.spo2}%` : 'N/A', 103, y);
-        doc.text(v.temperature != null ? `${v.temperature} °${v.temperature_unit || 'C'}` : 'N/A', 120, y);
-        doc.text(bpStatus, 137, y);
-        doc.text(noteLines, 164, y);
+        if (includeVitals) {
+          doc.text(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : 'N/A', 60, y);
+          doc.text(v.hr != null ? `${v.hr}` : 'N/A', 88, y);
+          doc.text(v.spo2 != null ? `${v.spo2}%` : 'N/A', 110, y);
+          doc.text(bpStatus, 128, y);
+        }
+        if (includeTemperature) {
+          doc.text(v.temperature != null ? `${v.temperature} °${v.temperature_unit || 'C'}` : 'N/A', includeVitals ? 150 : 80, y);
+        }
+        doc.text(noteLines, notesX, y);
         y += 7;
       });
     }
@@ -1479,6 +1526,7 @@ export const Settings: React.FC<SettingsProps> = ({
                 <span className="text-xs text-muted included-sections-summary">
                   {[
                     pdfIncludes.vitals && 'Vitals',
+                    pdfIncludes.temperature && 'Temperature',
                     pdfIncludes.glucose && 'Glucose',
                     pdfIncludes.weight && 'Weight',
                     pdfIncludes.reports && `Reports (${selectedReportIds.length})`
@@ -1526,9 +1574,9 @@ export const Settings: React.FC<SettingsProps> = ({
                     <div className="included-sections-overview">
                       <div>
                         <p id="included-sections-description">
-                          Vitals, glucose, and weight counts reflect <strong>{exportRangeLabel}</strong>. Lab reports are selected separately.
+                          Vitals, temperature, glucose, and weight counts reflect <strong>{exportRangeLabel}</strong>. Lab reports are selected separately.
                         </p>
-                        <strong>{selectedSectionCount} of 4 sections selected</strong>
+                        <strong>{selectedSectionCount} of 5 sections selected</strong>
                       </div>
                       <div className="included-sections-actions">
                         <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(true)}>
@@ -1557,7 +1605,25 @@ export const Settings: React.FC<SettingsProps> = ({
                             <span className="section-choice-title">Vitals</span>
                             <span className="section-choice-count">{exportRecordCounts.vitals} records</span>
                           </div>
-                          <div className="section-choice-desc" id="include-vitals-description">Blood pressure, heart rate, oxygen saturation, and temperature.</div>
+                          <div className="section-choice-desc" id="include-vitals-description">Blood pressure, heart rate, and oxygen saturation.</div>
+                        </div>
+                      </label>
+
+                      <label className={`section-choice-card${pdfIncludes.temperature ? ' selected' : ''}`}>
+                        <input
+                          id="include-temperature"
+                          type="checkbox"
+                          checked={pdfIncludes.temperature}
+                          onChange={event => setPdfIncludes(current => ({ ...current, temperature: event.target.checked }))}
+                          aria-describedby="include-temperature-description"
+                        />
+                        <div className="section-choice-content">
+                          <div className="section-choice-heading">
+                            <Thermometer size={17} className="color-primary" />
+                            <span className="section-choice-title">Body Temperature</span>
+                            <span className="section-choice-count">{exportRecordCounts.temperature} records</span>
+                          </div>
+                          <div className="section-choice-desc" id="include-temperature-description">Temperature readings, trend, and unit-normalized average.</div>
                         </div>
                       </label>
 
@@ -1625,12 +1691,19 @@ export const Settings: React.FC<SettingsProps> = ({
                     {/* ── Nested Medical Reports Multi-Selection ── */}
                     {pdfIncludes.reports && (
                       <div className="export-reports-selector mt-3">
-                        <div className="d-flex justify-between align-center mb-2 flex-wrap gap-2">
-                          <span className="text-xs font-semibold text-secondary">
-                            Specific Reports ({selectedReportIds.length} of {reports.length} selected)
-                          </span>
+                        <div className="export-reports-toolbar">
+                          <label className="export-report-search">
+                            <Search size={16} aria-hidden="true" />
+                            <input
+                              type="search"
+                              value={reportSearch}
+                              onChange={event => setReportSearch(event.target.value)}
+                              placeholder="Search reports by name, type, or notes"
+                              aria-label="Search medical reports"
+                            />
+                          </label>
                           {reports.length > 0 && (
-                            <div className="d-flex gap-2">
+                            <div className="export-report-actions">
                               <button
                                 type="button"
                                 className="export-action-btn"
@@ -1657,13 +1730,17 @@ export const Settings: React.FC<SettingsProps> = ({
                           )}
                         </div>
 
+                        <div className="export-report-results-count" aria-live="polite">
+                          Showing {matchingReports.length} of {reports.length} reports | {selectedReportIds.length} selected
+                        </div>
+
                         {reports.length === 0 ? (
                           <div className="text-xs text-muted py-2">
                             No medical reports saved in your account.
                           </div>
                         ) : (() => {
                           /* Group reports by calendar date (newest date first) */
-                          const sorted = reports
+                          const sorted = matchingReports
                             .slice()
                             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
@@ -1683,27 +1760,23 @@ export const Settings: React.FC<SettingsProps> = ({
                             }
                           });
 
+                          if (sorted.length === 0) {
+                            return <div className="export-report-empty">No reports match "{reportSearch.trim()}".</div>;
+                          }
+
                           return (
                             <div className="export-reports-list" style={{ maxHeight: '240px' }}>
                               {groups.map(group => {
                                 const groupReportIds = group.items.map(r => r.id);
                                 const isDateFullySelected = groupReportIds.length > 0 && groupReportIds.every(id => selectedReportIds.includes(id));
                                 const isDatePartiallySelected = !isDateFullySelected && groupReportIds.some(id => selectedReportIds.includes(id));
+                                const isDateCollapsed = collapsedReportDates.has(group.dateLabel);
 
                                 return (
                                   <div key={group.dateLabel}>
                                     {/* Date group header */}
-                                    <div
-                                      className="report-date-group-header"
-                                      onClick={() => handleToggleDateReports(groupReportIds)}
-                                      style={{ cursor: 'pointer', userSelect: 'none' }}
-                                      title={isDateFullySelected ? 'Deselect all reports for this date' : 'Select all reports for this date'}
-                                    >
-                                      <label
-                                        className="d-flex align-center gap-2"
-                                        style={{ cursor: 'pointer', margin: 0, fontWeight: 700 }}
-                                        onClick={e => e.stopPropagation()}
-                                      >
+                                    <div className="report-date-group-header">
+                                      <label className="report-date-selection">
                                         <input
                                           type="checkbox"
                                           checked={isDateFullySelected}
@@ -1713,36 +1786,50 @@ export const Settings: React.FC<SettingsProps> = ({
                                             }
                                           }}
                                           onChange={() => handleToggleDateReports(groupReportIds)}
-                                          style={{ cursor: 'pointer' }}
+                                          aria-label={`${isDateFullySelected ? 'Deselect' : 'Select'} all reports for ${group.dateLabel}`}
                                         />
                                         <span>{group.dateLabel}</span>
                                       </label>
-                                      <span className="report-date-group-count">{group.items.length} report{group.items.length !== 1 ? 's' : ''}</span>
+                                      <div className="d-flex align-center gap-2">
+                                        <span className="report-date-group-count">{group.items.length} report{group.items.length !== 1 ? 's' : ''}</span>
+                                        <button
+                                          type="button"
+                                          className="report-date-toggle"
+                                          aria-label={`${isDateCollapsed ? 'Expand' : 'Collapse'} reports for ${group.dateLabel}`}
+                                          aria-expanded={!isDateCollapsed}
+                                          onClick={() => setCollapsedReportDates(previous => {
+                                            const next = new Set(previous);
+                                            if (next.has(group.dateLabel)) next.delete(group.dateLabel);
+                                            else next.add(group.dateLabel);
+                                            return next;
+                                          })}
+                                        >
+                                          <ChevronDown size={15} style={{ transform: isDateCollapsed ? 'rotate(-90deg)' : undefined }} />
+                                        </button>
+                                      </div>
                                     </div>
-                                    {group.items.map(report => {
+                                    {!isDateCollapsed && group.items.map(report => {
                                       const isSelected = selectedReportIds.includes(report.id);
                                       const reportType = getReportTypeFromRecord(report);
+                                      const reportTitle = report.title?.trim() || reportType;
+                                      const showType = reportTitle.toLocaleLowerCase() !== reportType.toLocaleLowerCase();
                                       return (
-                                        <div
+                                        <label
                                           key={report.id}
                                           className={`export-report-item ${isSelected ? 'selected' : ''}`}
-                                          onClick={() => handleToggleReportSelection(report.id)}
                                         >
                                           <input
                                             type="checkbox"
                                             checked={isSelected}
                                             onChange={() => handleToggleReportSelection(report.id)}
-                                            onClick={e => e.stopPropagation()}
-                                            style={{ cursor: 'pointer' }}
+                                            aria-label={`Include ${reportTitle}`}
                                           />
                                           <div style={{ flex: 1, minWidth: 0 }}>
                                             <div className="d-flex align-center gap-2">
-                                              <span className="badge" style={{ fontSize: '0.7rem', padding: '2px 6px' }}>
-                                                {reportType}
-                                              </span>
                                               <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                                                {report.title || reportType}
+                                                {reportTitle}
                                               </span>
+                                              {showType && <span className="report-type-label">{reportType}</span>}
                                             </div>
                                             {report.notes && (
                                               <p className="text-xs text-muted" style={{ margin: '2px 0 0 0' }}>
@@ -1750,7 +1837,7 @@ export const Settings: React.FC<SettingsProps> = ({
                                               </p>
                                             )}
                                           </div>
-                                        </div>
+                                        </label>
                                       );
                                     })}
                                   </div>
