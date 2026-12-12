@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -15,7 +15,9 @@ import {
   PlusCircle,
   ShieldCheck,
   Sparkles,
+  Sun,
   UserCircle2,
+  Moon,
   X
 } from 'lucide-react';
 import type { User } from '../utils/api';
@@ -42,6 +44,13 @@ const NAV_LINKS: Array<{ href: string; label: string; route: PublicRoute }> = [
   { href: '/contact', label: 'Contact', route: 'contact' }
 ];
 
+interface PublicThemeControls {
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+}
+
+const PublicThemeContext = React.createContext<PublicThemeControls | null>(null);
+
 interface PublicLayoutProps {
   route: PublicRoute;
   user: User | null;
@@ -51,6 +60,7 @@ interface PublicLayoutProps {
 const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const themeControls = useContext(PublicThemeContext);
   const isActive = (linkRoute: PublicRoute) =>
     route === linkRoute || (linkRoute === 'pricing' && route === 'checkout');
   const closeMobileMenu = () => setMobileMenuOpen(false);
@@ -104,6 +114,18 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
           </nav>
 
           <div className="public-header-actions">
+            {route === 'home' && themeControls && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm public-theme-toggle"
+                aria-label={`Switch to ${themeControls.theme === 'dark' ? 'light' : 'dark'} theme`}
+                title={`Switch to ${themeControls.theme === 'dark' ? 'light' : 'dark'} theme`}
+                onClick={themeControls.onToggleTheme}
+              >
+                {themeControls.theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                <span>{themeControls.theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              </button>
+            )}
             {user ? (
               <PublicLink href="/" className="btn btn-primary btn-sm" onClick={closeMobileMenu}>Open app</PublicLink>
             ) : (
@@ -488,21 +510,40 @@ const LegalPage: React.FC<{
   </PublicLayout>
 );
 
-export const PublicSite: React.FC<{ route: PublicRoute; user: User | null }> = ({ route, user }) => {
+export const PublicSite: React.FC<{
+  route: PublicRoute;
+  user: User | null;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+}> = ({ route, user, theme, onToggleTheme }) => {
+  let page: React.ReactNode;
+
   switch (route) {
     case 'pricing':
-      return <PricingPage route={route} user={user} />;
+      page = <PricingPage route={route} user={user} />;
+      break;
     case 'checkout':
-      return <CheckoutPage route={route} user={user} />;
+      page = <CheckoutPage route={route} user={user} />;
+      break;
     case 'terms':
-      return <LegalPage route={route} user={user} eyebrow="Legal" title="Terms of Service" lead="The terms that govern use of VitalDiary."><TermsContent /></LegalPage>;
+      page = <LegalPage route={route} user={user} eyebrow="Legal" title="Terms of Service" lead="The terms that govern use of VitalDiary."><TermsContent /></LegalPage>;
+      break;
     case 'privacy':
-      return <LegalPage route={route} user={user} eyebrow="Legal" title="Privacy Policy" lead="How VitalDiary collects, protects, and exports your health data."><PrivacyPolicyContent /></LegalPage>;
+      page = <LegalPage route={route} user={user} eyebrow="Legal" title="Privacy Policy" lead="How VitalDiary collects, protects, and exports your health data."><PrivacyPolicyContent /></LegalPage>;
+      break;
     case 'refund':
-      return <LegalPage route={route} user={user} eyebrow="Billing" title="Cancellation & Refund Policy" lead="How cancellations, refunds, and payment disputes are handled."><RefundPolicyContent /></LegalPage>;
+      page = <LegalPage route={route} user={user} eyebrow="Billing" title="Cancellation & Refund Policy" lead="How cancellations, refunds, and payment disputes are handled."><RefundPolicyContent /></LegalPage>;
+      break;
     case 'contact':
-      return <LegalPage route={route} user={user} eyebrow="Contact" title="Contact Us & Business Info" lead="Reach the VitalDiary team for support, billing, or business inquiries."><ContactContent /></LegalPage>;
+      page = <LegalPage route={route} user={user} eyebrow="Contact" title="Contact Us & Business Info" lead="Reach the VitalDiary team for support, billing, or business inquiries."><ContactContent /></LegalPage>;
+      break;
     default:
-      return <HomePage route={route} user={user} />;
+      page = <HomePage route={route} user={user} />;
   }
+
+  return (
+    <PublicThemeContext.Provider value={{ theme, onToggleTheme }}>
+      {page}
+    </PublicThemeContext.Provider>
+  );
 };

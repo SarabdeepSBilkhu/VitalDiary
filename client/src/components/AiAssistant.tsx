@@ -31,7 +31,7 @@ const healthDataOptions: Array<{
 
 const welcomeMessage: Message = {
   role: 'assistant',
-  content: "Hello! I am your VitalDiary AI health companion. I can analyze your health logs, check your medication schedules, summarize medical reports, or provide general wellness insights.\n\nHow can I help you today?"
+  content: 'Hi! Ask me a health question. Select health data below if you want me to use it.'
 };
 
 export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
@@ -40,6 +40,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
   const [selectedDataCategories, setSelectedDataCategories] = useState<AiHealthDataCategory[]>([]);
+  const [dataSelectorOpen, setDataSelectorOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -96,6 +97,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   const handleNewChat = () => {
     if (loading || openingConversation) return;
     setMobileHistoryOpen(false);
+    setDataSelectorOpen(false);
     setActiveConversationId(null);
     setMessages([welcomeMessage]);
     setInput('');
@@ -115,6 +117,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
       setActiveConversationId(conversation.id);
       setMessages(conversation.messages);
       setSelectedDataCategories([]);
+      setDataSelectorOpen(false);
       setApiKeyError(null);
       setMobileHistoryOpen(false);
     } catch (err) {
@@ -188,7 +191,30 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   };
 
   return (
-    <div className={`ai-assistant-layout ${mobileHistoryOpen ? 'mobile-history-open' : ''}`}>
+    <div className="ai-assistant-page">
+      <header
+        className="content-header ai-assistant-page-header"
+        aria-hidden={mobileHistoryOpen || undefined}
+        inert={mobileHistoryOpen}
+      >
+        <div className="header-titles">
+          <h1 id="view-title">AI Health Assistant</h1>
+          <p className="text-secondary text-sm">Ask questions about the health details you choose to share.</p>
+        </div>
+        <button
+          ref={mobileHistoryToggleRef}
+          type="button"
+          className="btn btn-outline ai-mobile-history-toggle"
+          onClick={() => setMobileHistoryOpen(true)}
+          aria-controls="ai-chat-history"
+          aria-expanded={mobileHistoryOpen}
+        >
+          <MessageSquare size={16} />
+          <span>Chats</span>
+        </button>
+      </header>
+
+      <div className={`ai-assistant-layout ${mobileHistoryOpen ? 'mobile-history-open' : ''}`}>
       {mobileHistoryOpen && (
         <button
           type="button"
@@ -274,32 +300,6 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
         aria-hidden={mobileHistoryOpen || undefined}
         inert={mobileHistoryOpen}
       >
-        <div className="ai-chat-header">
-          <div className="d-flex align-center gap-2">
-            <div className="ai-avatar bot">
-              <Bot size={18} />
-            </div>
-            <div>
-              <h3 className="m-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                <span className="ai-title-desktop">VitalDiary AI Companion</span>
-                <span className="ai-title-mobile">AI Assistant</span>
-              </h3>
-              <span className="text-xs text-muted">Powered by Groq Llama 3.3</span>
-            </div>
-          </div>
-          <button
-            ref={mobileHistoryToggleRef}
-            type="button"
-            className="ai-mobile-history-toggle"
-            onClick={() => setMobileHistoryOpen(true)}
-            aria-controls="ai-chat-history"
-            aria-expanded={mobileHistoryOpen}
-          >
-            <MessageSquare size={16} />
-            <span>Chats</span>
-          </button>
-        </div>
-
         {apiKeyError && (
           <div className="ai-warning-banner">
             <AlertTriangle className="text-danger flex-shrink-0" size={18} />
@@ -374,8 +374,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
         )}
 
         <div className="ai-data-controls">
-          <details>
-            <summary>
+          <details open={dataSelectorOpen}>
+            <summary onClick={event => {
+              event.preventDefault();
+              setDataSelectorOpen(open => !open);
+            }}>
               <Database size={15} />
               <span>
                 Health data: {selectedDataCategories.length === 0
@@ -387,6 +390,18 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
               </span>
             </summary>
             <div className="ai-data-options">
+              <div className="ai-data-options-header">
+                <strong>Select health data</strong>
+                <button
+                  type="button"
+                  className="ai-data-close"
+                  aria-label="Close health data selector"
+                  title="Close health data selector"
+                  onClick={() => setDataSelectorOpen(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
               <p className="ai-data-disclosure">
                 These selections apply to your next message only. Your message and recent chat context are sent to the AI service either way.
                 {selectedDataCategories.some(category => ['bp', 'glucose', 'weight', 'reports'].includes(category)) &&
@@ -440,6 +455,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
             <Send size={16} />
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

@@ -4237,6 +4237,7 @@ select.form-control {
 
 @media (max-width: 860px) {
   .public-header-inner {
+    position: relative;
     flex-wrap: wrap;
   }
 
@@ -4250,6 +4251,28 @@ select.form-control {
   }
 
   .public-header-actions {
+    display: flex;
+    position: absolute;
+    top: 50%;
+    right: 7.25rem;
+    width: auto;
+    padding: 0;
+    transform: translateY(-50%);
+  }
+
+  .public-header-actions > :not(.public-theme-toggle) {
+    display: none;
+  }
+
+  .public-header-actions .public-theme-toggle {
+    display: inline-flex;
+    width: 40px;
+    min-height: 40px;
+    padding: 0.4rem;
+    justify-content: center;
+  }
+
+  .public-header-actions .public-theme-toggle span {
     display: none;
   }
 
@@ -4266,10 +4289,16 @@ select.form-control {
 
   .public-header-inner.menu-open .public-header-actions {
     display: flex;
+    position: static;
     order: 3;
+    transform: none;
     width: 100%;
     justify-content: flex-start;
     padding-top: 0.25rem;
+  }
+
+  .public-header-inner.menu-open .public-header-actions > :not(.public-theme-toggle) {
+    display: inline-flex;
   }
 
   .public-checkout-grid {
@@ -4336,6 +4365,11 @@ select.form-control {
   .public-header-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .public-header-inner:not(.menu-open) .public-header-actions {
+    width: auto;
+    justify-content: flex-start;
   }
 
   .public-header-inner.menu-open .public-header-actions {
@@ -5087,12 +5121,31 @@ textarea {
   min-height: 0;
 }
 
-.ai-mobile-history-toggle {
-  display: none;
+.ai-assistant-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
-.ai-title-mobile {
-  display: none;
+.ai-assistant-page-header {
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-shrink: 0;
+}
+
+.ai-assistant-layout {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+.ai-mobile-history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
 }
 
 .ai-history-backdrop {
@@ -5155,47 +5208,6 @@ textarea {
 
   .ai-assistant-layout.mobile-history-open .ai-history-list {
     padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  }
-
-  .ai-mobile-history-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-height: 36px;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius-sm);
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    font-weight: 600;
-  }
-
-  .ai-mobile-history-toggle:hover {
-    border-color: var(--border-color-active);
-    color: var(--color-primary);
-  }
-
-  .ai-assistant-layout > .ai-assistant-container {
-    height: 520px;
-    min-height: 520px;
-  }
-
-  .ai-chat-header {
-    padding: 0.7rem 0.85rem;
-  }
-
-  .ai-chat-header .ai-avatar,
-  .ai-chat-header .text-xs.text-muted {
-    display: none;
-  }
-
-  .ai-title-desktop {
-    display: none;
-  }
-
-  .ai-title-mobile {
-    display: inline;
   }
 
   .ai-chat-messages {
@@ -5280,6 +5292,33 @@ textarea {
   padding: 0.65rem 0 0.25rem;
 }
 
+.ai-data-options-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.ai-data-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  color: var(--text-secondary);
+}
+
+.ai-data-close:hover {
+  border-color: var(--border-color-active);
+  color: var(--color-primary);
+}
+
 .ai-data-disclosure {
   margin-bottom: 0.65rem;
   color: var(--text-muted);
@@ -5362,10 +5401,6 @@ textarea {
     overflow: hidden;
   }
 
-  .app-content-ai .content-header {
-    display: none;
-  }
-
   .app-content-ai .view-content-wrapper {
     display: flex;
     flex: 1 1 0;
@@ -5376,6 +5411,26 @@ textarea {
   .app-content-ai .ai-assistant-layout {
     height: 100%;
     min-height: 0;
+  }
+
+  .app-content-ai .ai-assistant-page-header {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .app-content-ai .ai-assistant-page-header .header-titles {
+    min-width: 0;
+  }
+
+  .app-content-ai .ai-assistant-page-header h1 {
+    font-size: clamp(1.05rem, 4.7vw, 1.3rem);
+  }
+
+  .app-content-ai .ai-assistant-page-header p {
+    font-size: 0.72rem;
   }
 
   .app-content-ai .ai-assistant-layout > .ai-assistant-container {

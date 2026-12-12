@@ -440,7 +440,12 @@ export const App: React.FC = () => {
   if (effectivePublicRoute !== 'home' || !user) {
     return (
       <>
-        <PublicSite route={effectivePublicRoute} user={user} />
+        <PublicSite
+          route={effectivePublicRoute}
+          user={user}
+          theme={theme}
+          onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}
+        />
         <div className="toast-container">
           {toasts.map(toast => (
             <Toast key={toast.id} toast={toast} onClose={removeToast} />
@@ -587,29 +592,32 @@ export const App: React.FC = () => {
 
       {/* Main Page Area */}
       <main className={`app-content ${activeView === 'ai-assistant-view' ? 'app-content-ai' : ''}`}>
-        {/* Dynamic header title */}
-        <header className="content-header">
-          <div className="header-titles">
-            <h1 id="view-title">{activeViewMeta.title}</h1>
-            <p className="text-secondary text-sm">{activeViewMeta.description}</p>
-          </div>
-          
-          <div className="header-actions">
-            <button
-              className="btn btn-outline help-guide-trigger"
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setIsHelpGuideOpen(true)}
-            >
-              <CircleHelp size={18} />
-              <span>Help guide</span>
-            </button>
-            <button className="btn btn-primary" id="btn-add-reading" onClick={() => handleOpenLogModal()}>
-              <PlusCircle size={18} />
-              <span>Add Reading</span>
-            </button>
-          </div>
-        </header>
+        {activeView !== 'ai-assistant-view' && (
+          <header className="content-header">
+            <div className="header-titles">
+              <h1 id="view-title">{activeViewMeta.title}</h1>
+              <p className="text-secondary text-sm">{activeViewMeta.description}</p>
+            </div>
+
+            {activeView === 'dashboard-view' && (
+              <div className="header-actions">
+                <button
+                  className="btn btn-outline help-guide-trigger"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setIsHelpGuideOpen(true)}
+                >
+                  <CircleHelp size={18} />
+                  <span>Help guide</span>
+                </button>
+                <button className="btn btn-primary" id="btn-add-reading" onClick={() => handleOpenLogModal()}>
+                  <PlusCircle size={18} />
+                  <span>Add Reading</span>
+                </button>
+              </div>
+            )}
+          </header>
+        )}
 
         {/* Dynamic Render of Selected view */}
         <div className="view-content-wrapper">
