@@ -4721,6 +4721,18 @@ textarea {
   padding: 1rem;
 }
 
+.stats-grid .metric-card .card-footer {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stats-grid .metric-card .time-stamp {
+  flex: none;
+  min-width: 0;
+  width: 100%;
+}
+
 .metric-card:hover,
 .public-card:hover,
 .public-plan-card:hover,
