@@ -280,7 +280,10 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
               <Bot size={18} />
             </div>
             <div>
-              <h3 className="m-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>VitalDiary AI Companion</h3>
+              <h3 className="m-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                <span className="ai-title-desktop">VitalDiary AI Companion</span>
+                <span className="ai-title-mobile">AI Assistant</span>
+              </h3>
               <span className="text-xs text-muted">Powered by Groq Llama 3.3</span>
             </div>
           </div>
@@ -375,7 +378,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
             <summary>
               <Database size={15} />
               <span>
-                Health records: {selectedDataCategories.length === 0
+                Health data: {selectedDataCategories.length === 0
                   ? 'none selected'
                   : healthDataOptions
                     .filter(option => selectedDataCategories.includes(option.value))
@@ -424,7 +427,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
             type="text"
             value={input}
             onChange={event => setInput(event.target.value)}
-            placeholder="Ask about your blood pressure, medications, reports..."
+            placeholder="Ask a health question..."
             className="ai-input-field"
             disabled={loading || openingConversation}
           />
