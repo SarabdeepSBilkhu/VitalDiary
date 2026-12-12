@@ -210,7 +210,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const renderOverview = () => (
     <div>
       {/* Stat Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--layout-gap)', marginBottom: 'var(--layout-gap)' }}>
         {[
           { label: 'Total Patients', value: stats?.totalPatients ?? '–', icon: <Users size={22} />, color: 'hsl(200, 85%, 55%)' },
           { label: 'Vital Readings', value: stats?.totalVitals ?? '–', icon: <Activity size={22} />, color: 'hsl(355, 78%, 56%)' },
@@ -219,13 +219,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { label: 'Premium Users', value: stats?.premiumUsers ?? '–', icon: <BadgeCheck size={22} />, color: 'hsl(272, 72%, 60%)' },
         ].map((stat, i) => (
           <div key={i} className="card" style={{
-            padding: '1.5rem',
+            padding: 'var(--card-padding)',
             background: 'var(--card-bg)',
             border: '1px solid var(--border)',
-            borderRadius: '1rem',
+            borderRadius: 'var(--card-radius)',
             display: 'flex',
             alignItems: 'center',
-            gap: '1rem'
+            gap: 'var(--space-4)'
           }}>
             <div style={{
               width: '48px', height: '48px', borderRadius: '0.75rem',
@@ -246,8 +246,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Recent Activity */}
-      <div className="card" style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+      <div className="card" style={{ padding: 'var(--card-padding)', border: '1px solid var(--border)', borderRadius: 'var(--card-radius)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <BarChart3 size={18} /> Recent Activity
           </h3>
@@ -265,23 +265,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
                   {['User', 'Action', 'Route', 'Time'].map(h => (
-                    <th key={h} style={{ padding: '0.5rem 0.75rem', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600 }}>{h}</th>
+                    <th key={h} style={{ padding: 'var(--space-3) var(--space-4)', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600 }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {stats?.recentActivity.map((item, i) => (
                   <tr key={i} style={{ borderBottom: '1px solid var(--border)', opacity: 0.9 }}>
-                    <td style={{ padding: '0.5rem 0.75rem' }}>{item.email || 'Unknown'}</td>
-                    <td style={{ padding: '0.5rem 0.75rem' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)' }}>{item.email || 'Unknown'}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)' }}>
                       <span style={{
                         padding: '2px 8px', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600,
                         background: item.action === 'DELETE' ? 'rgba(220, 53, 69, 0.15)' : item.action === 'POST' ? 'rgba(40, 167, 69, 0.15)' : 'rgba(23, 162, 184, 0.15)',
                         color: item.action === 'DELETE' ? 'hsl(355, 78%, 56%)' : item.action === 'POST' ? 'hsl(150, 80%, 40%)' : 'hsl(200, 85%, 55%)',
                       }}>{item.action}</span>
                     </td>
-                    <td style={{ padding: '0.5rem 0.75rem', color: 'var(--text-muted)' }}>{item.route}</td>
-                    <td style={{ padding: '0.5rem 0.75rem', color: 'var(--text-muted)' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--text-muted)' }}>{item.route}</td>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', color: 'var(--text-muted)' }}>
                       {new Date(item.timestamp).toLocaleString()}
                     </td>
                   </tr>
@@ -296,7 +296,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const renderPatients = () => (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--layout-gap)' }}>
         <p className="text-secondary text-sm">{patients.length} patient{patients.length !== 1 ? 's' : ''} registered</p>
         <button className="btn btn-outline btn-sm" onClick={fetchPatients} title="Refresh list" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <RefreshCw size={14} /> Refresh
@@ -311,15 +311,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <p>No patients registered yet.</p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           {patients.map(p => (
             <div key={p.id} className="card" style={{
-              padding: '1rem 1.25rem',
+              padding: 'var(--card-padding)',
               border: '1px solid var(--border)',
-              borderRadius: '0.875rem',
+              borderRadius: 'var(--card-radius)',
               display: 'flex',
               alignItems: 'center',
-              gap: '1rem',
+              gap: 'var(--space-4)',
               transition: 'border-color 0.2s',
             }}>
               <div style={{
@@ -383,11 +383,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--section-gap)' }}>
         {/* Patient Info Card */}
-        <div className="card" style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '1rem' }}>
+        <div className="card" style={{ padding: 'var(--card-padding)', border: '1px solid var(--border)', borderRadius: 'var(--card-radius)' }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 600 }}>Patient Info</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-3)' }}>
             {[
               { label: 'Name', value: selectedPatient.name || 'N/A' },
               { label: 'Email', value: selectedPatient.email },
@@ -405,7 +405,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Summary Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 'var(--layout-gap)' }}>
           {[
             { label: 'Vital Readings', value: patientVitals.length, icon: <Activity size={18} />, color: 'hsl(355, 78%, 56%)' },
             { label: 'Glucose Logs', value: patientGlucose.length, icon: <Droplets size={18} />, color: 'hsl(35, 90%, 55%)' },
@@ -413,8 +413,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { label: 'Reports', value: patientReports.length, icon: <FileText size={18} />, color: 'hsl(150, 80%, 40%)' },
           ].map((stat, i) => (
             <div key={i} className="card" style={{
-              padding: '1.25rem', border: '1px solid var(--border)', borderRadius: '0.875rem',
-              display: 'flex', alignItems: 'center', gap: '0.75rem'
+              padding: 'var(--card-padding)', border: '1px solid var(--border)', borderRadius: 'var(--card-radius)',
+              display: 'flex', alignItems: 'center', gap: 'var(--space-3)'
             }}>
               <div style={{
                 width: '40px', height: '40px', borderRadius: '0.625rem',
@@ -430,7 +430,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Recent Logs */}
-        <div className="card" style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '1rem' }}>
+        <div className="card" style={{ padding: 'var(--card-padding)', border: '1px solid var(--border)', borderRadius: 'var(--card-radius)' }}>
           <h3 style={{ margin: '0 0 1rem', fontSize: '1rem', fontWeight: 600 }}>Recent Activity</h3>
           {allPatientLogs.length === 0 ? (
             <p className="text-secondary text-sm text-center py-4">No records found for this patient.</p>
@@ -497,7 +497,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return (
       <div>
         {/* Summary chips */}
-        <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--layout-gap)', flexWrap: 'wrap', alignItems: 'center' }}>
           <TrendingUp size={16} style={{ color: 'var(--text-muted)' }} />
           {stats?.subscriptionBreakdown?.map(b => {
             const m = STATUS_META[b.subscription_status] || STATUS_META['inactive'];
@@ -514,7 +514,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Filter tabs */}
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--layout-gap)', flexWrap: 'wrap' }}>
           {statusOptions.map(s => (
             <button key={s} className={`btn btn-sm ${subsFilter === s ? 'btn-primary' : 'btn-outline'}`}
               style={{ textTransform: 'capitalize', fontSize: '0.78rem' }}
@@ -546,7 +546,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface-elevated)' }}>
                   {['User', 'Status', 'Plan', 'Period End', 'Subscription ID', 'Actions'].map(h => (
-                    <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{h}</th>
+                    <th key={h} style={{ padding: 'var(--space-3) var(--space-4)', textAlign: 'left', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -554,7 +554,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {filtered.map(row => (
                   <tr key={row.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
                     {/* User */}
-                    <td style={{ padding: '0.85rem 1rem', maxWidth: '220px' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', maxWidth: '220px' }}>
                       <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {row.name || row.email.split('@')[0]}
                       </div>
@@ -569,7 +569,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </td>
 
                     {/* Status */}
-                    <td style={{ padding: '0.85rem 1rem' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)' }}>
                       <StatusBadge status={row.subscription_status} />
                       {row.isExpired && row.tier === 'premium' && (
                         <div style={{ fontSize: '0.68rem', color: 'hsl(355,78%,56%)', marginTop: '3px' }}>Expired</div>
@@ -577,12 +577,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </td>
 
                     {/* Plan */}
-                    <td style={{ padding: '0.85rem 1rem', textTransform: 'capitalize' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', textTransform: 'capitalize' }}>
                       {row.subscription_plan || <span className="text-secondary">—</span>}
                     </td>
 
                     {/* Period End */}
-                    <td style={{ padding: '0.85rem 1rem', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', whiteSpace: 'nowrap' }}>
                       {row.subscription_current_period_end
                         ? <span style={{ color: row.isExpired ? 'hsl(355,78%,56%)' : 'inherit' }}>
                             {new Date(row.subscription_current_period_end).toLocaleDateString()}
@@ -591,7 +591,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </td>
 
                     {/* Subscription ID */}
-                    <td style={{ padding: '0.85rem 1rem', maxWidth: '170px' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)', maxWidth: '170px' }}>
                       {row.subscription_id
                         ? <code style={{
                             fontSize: '0.7rem',
@@ -610,7 +610,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </td>
 
                     {/* Actions */}
-                    <td style={{ padding: '0.85rem 1rem' }}>
+                    <td style={{ padding: 'var(--space-3) var(--space-4)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'nowrap' }}>
                         {row.tier !== 'premium' ? (
                           <>

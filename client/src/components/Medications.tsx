@@ -232,11 +232,11 @@ export const Medications: React.FC<MedicationsProps> = ({ showToast }) => {
 
   return (
     <section id="medications-view" className="view-section active">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--layout-gap)', alignItems: 'start' }}>
         
         {/* General Medications Panel */}
         <div className="panel panel-glass">
-          <div className="panel-header border-bottom" style={{ marginBottom: '1rem', paddingBottom: '1rem' }}>
+          <div className="panel-header border-bottom">
             <div className="panel-title-group">
               <Pill className="color-primary" size={22} />
               <h3>General Medications</h3>
@@ -296,11 +296,11 @@ export const Medications: React.FC<MedicationsProps> = ({ showToast }) => {
         </div>
 
         {/* Right Column wrapper for Insulin and Others */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-gap)' }}>
           
           {/* Insulin Panel */}
           <div className="panel panel-glass">
-            <div className="panel-header border-bottom" style={{ marginBottom: '1rem', paddingBottom: '1rem' }}>
+            <div className="panel-header border-bottom">
               <div className="panel-title-group">
                 <Syringe className="color-success" size={22} />
                 <h3>Insulin</h3>
@@ -355,7 +355,7 @@ export const Medications: React.FC<MedicationsProps> = ({ showToast }) => {
 
           {/* Others Panel */}
           <div className="panel panel-glass">
-            <div className="panel-header border-bottom" style={{ marginBottom: '1rem', paddingBottom: '1rem' }}>
+            <div className="panel-header border-bottom">
               <div className="panel-title-group">
                 <Pill className="color-secondary" size={22} />
                 <h3>Others</h3>

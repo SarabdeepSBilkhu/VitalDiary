@@ -950,7 +950,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
             <select
               id="analytics-metric-select"
               className="form-control"
-              style={{marginBottom: 16}}
+              style={{ marginBottom: 'var(--space-4)' }}
               value={metric}
               onChange={(e) => {
                 const val = e.target.value;
@@ -984,7 +984,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
               <select
                 id="analytics-timeframe-select"
                 className="form-control"
-                style={{marginBottom: 16}}
+                style={{ marginBottom: 'var(--space-4)' }}
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as any)}
               >
@@ -1104,14 +1104,14 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
                   </div>
                 ) : (
                   <>
-                    <div className="summary-list" style={{ marginTop: '1rem' }}>
+                    <div className="summary-list" style={{ marginTop: 'var(--layout-gap)' }}>
                       <div className="summary-item">
                         <div className="summary-label">Latest Report Date</div>
                         <div className="summary-value">{formatShortDate(activeReportLogs[0].timestamp)}</div>
                       </div>
                     </div>
 
-                    <div className="glucose-chart-section" style={{ marginTop: '1.5rem' }}>
+                    <div className="glucose-chart-section" style={{ marginTop: 'var(--layout-gap)' }}>
                       <h4 className="glucose-chart-label color-danger">
                         Abnormal Findings
                       </h4>
@@ -1148,7 +1148,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
                         )}
                       </div>
                     </div>
-                    <div className="glucose-chart-section" style={{ marginTop: '1.5rem' }}>
+                    <div className="glucose-chart-section" style={{ marginTop: 'var(--layout-gap)' }}>
                       <h4 className="glucose-chart-label" style={{ color: textColor }}>Parameter Comparison Table</h4>
                       <div className="table-responsive">
                         <table className="table">
@@ -1261,7 +1261,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
 
                 <div className="modal-body">
                   {/* Mini stat row */}
-                  <div className="summary-list" style={{ marginBottom: '1.25rem' }}>
+                  <div className="summary-list" style={{ marginBottom: 'var(--layout-gap)' }}>
                     <div className="summary-item">
                       <div className="summary-label">Current</div>
                       <div className="summary-value">{currentVal !== null ? formatNumeric(currentVal) : '--'}</div>
@@ -1304,7 +1304,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
 
                   {/* Navigation hint */}
                   {activeReportParams.length > 1 && (
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '1rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--layout-gap)', flexWrap: 'wrap' }}>
                       {activeReportParams.map(p => (
                         <button
                           key={p}
