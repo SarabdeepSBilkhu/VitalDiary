@@ -26,6 +26,17 @@ const fmtDT = (ts: string) => {
     d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
+const formatGlucoseContext = (context: GlucoseRecord['context']) => {
+  switch (context) {
+    case 'pre-meal':
+      return 'Pre Meal';
+    case 'post-meal':
+      return 'Post Meal';
+    default:
+      return 'Fasting';
+  }
+};
+
 interface PatientHealthViewProps {
   vitals: VitalsRecord[];
   glucose: GlucoseRecord[];
@@ -318,7 +329,7 @@ export const PatientHealthView: React.FC<PatientHealthViewProps> = ({
           </div>
           <div className="card-footer">
             <span className={`status-indicator ${glucoseEval?.className || 'status-neutral'}`}>
-              {latestGlucose ? `${latestGlucose.context} (${glucoseEval?.status})` : 'No Data'}
+              {latestGlucose ? `${formatGlucoseContext(latestGlucose.context)} (${glucoseEval?.status})` : 'No Data'}
             </span>
             <span className="time-stamp" id="time-glucose">
               {latestGlucose ? fmtDT(latestGlucose.timestamp) : '--'}

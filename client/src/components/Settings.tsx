@@ -73,6 +73,19 @@ const displayOrNA = (value: string | number | undefined | null) => {
   return String(value);
 };
 
+const PDF_THEME = {
+  brand: [12, 35, 48] as const,
+  accent: [0, 156, 246] as const,
+  accentLight: [235, 248, 255] as const,
+  surface: [247, 251, 253] as const,
+  border: [203, 220, 230] as const,
+  text: [25, 41, 52] as const,
+  muted: [86, 105, 116] as const,
+  white: [255, 255, 255] as const,
+  chartText: '#566974',
+  chartGrid: 'rgba(12, 35, 48, 0.1)',
+};
+
 interface SettingsProps {
   vitals: VitalsRecord[];
   glucose: GlucoseRecord[];
@@ -244,8 +257,8 @@ export const Settings: React.FC<SettingsProps> = ({
 
         ensurePageSpace(boxHeight + 4);
 
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(220, 225, 230);
+        doc.setFillColor(...PDF_THEME.accentLight);
+        doc.setDrawColor(...PDF_THEME.border);
         doc.roundedRect(
         14,
         y,
@@ -258,11 +271,12 @@ export const Settings: React.FC<SettingsProps> = ({
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
-        doc.setTextColor(50, 50, 50);
+        doc.setTextColor(...PDF_THEME.brand);
         doc.text(title, 14 + padding, y + 8);
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
+        doc.setTextColor(...PDF_THEME.text);
 
         let lineY = y + 16;
         wrappedLines.forEach(line => {
@@ -273,44 +287,46 @@ export const Settings: React.FC<SettingsProps> = ({
         y += boxHeight + 8;
     };
 
-    const drawHeader = (title: string, color: [number, number, number], cols: { name: string; x: number }[]) => {
+    const drawHeader = (title: string, cols: { name: string; x: number }[]) => {
       ensurePageSpace(20);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
-      doc.setTextColor(50, 50, 50);
+      doc.setTextColor(...PDF_THEME.brand);
       doc.text(title, 14, y);
       y += 6;
-      doc.setFillColor(...color);
+      doc.setFillColor(...PDF_THEME.brand);
       doc.rect(14, y, 182, 7, 'F');
+      doc.setFillColor(...PDF_THEME.accent);
+      doc.rect(14, y + 6, 182, 1, 'F');
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(...PDF_THEME.white);
       cols.forEach(c => doc.text(c.name, c.x, y + 5));
       y += 12;
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(60, 60, 60);
+      doc.setTextColor(...PDF_THEME.text);
     };
 
-    const drawContinuationHeader = (title: string, color: [number, number, number], cols: { name: string; x: number }[]) => {
+    const drawContinuationHeader = (title: string, cols: { name: string; x: number }[]) => {
       doc.addPage();
       y = 20;
-      drawHeader(title, color, cols);
+      drawHeader(title, cols);
     };
 
     // Header
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
-    doc.setTextColor(79, 93, 117);
+    doc.setTextColor(...PDF_THEME.brand);
 
     doc.text("VITALDIARY HEALTH REPORT", 14, 20);
 
-    doc.setDrawColor(79, 93, 117);
-    doc.setLineWidth(0.5);
+    doc.setDrawColor(...PDF_THEME.accent);
+    doc.setLineWidth(1);
     doc.line(14, 24, 196, 24);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    doc.setTextColor(100, 100, 100);
+    doc.setTextColor(...PDF_THEME.muted);
 
     doc.text(
         `Generated on: ${new Date().toLocaleDateString()} | Reporting period: ${periodLabel}`,
@@ -323,9 +339,9 @@ export const Settings: React.FC<SettingsProps> = ({
     // Patient summary
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
-    doc.setTextColor(50, 50, 50);
+    doc.setTextColor(...PDF_THEME.brand);
     doc.text("PATIENT SUMMARY", 14, y); 
-    doc.setDrawColor(220, 225, 230);
+    doc.setDrawColor(...PDF_THEME.accent);
     doc.line(14, y + 3, 196, y + 3);
     y += 12;
     
@@ -341,7 +357,7 @@ export const Settings: React.FC<SettingsProps> = ({
     ];
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.setTextColor(60, 60, 60);
+    doc.setTextColor(...PDF_THEME.text);
     patientLines.forEach(line => {
       ensurePageSpace(6);
       doc.text(line, 14, y);
@@ -383,10 +399,10 @@ export const Settings: React.FC<SettingsProps> = ({
       const vChartOpts = (yLabel: string) => ({
         animation: false as const,
         responsive: false,
-        plugins: { legend: { position: 'top' as const, labels: { font: { size: 13 } } } },
+        plugins: { legend: { position: 'top' as const, labels: { color: PDF_THEME.chartText, font: { size: 13 } } } },
         scales: {
-          x: { ticks: { font: { size: 10 } } },
-          y: { ticks: { font: { size: 10 } }, title: { display: true, text: yLabel, font: { size: 11 } } }
+          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } } },
+          y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } }, title: { display: true, text: yLabel, color: PDF_THEME.chartText, font: { size: 11 } } }
         }
       });
 
@@ -404,7 +420,7 @@ export const Settings: React.FC<SettingsProps> = ({
       });
       if (bpPng) {
         ensurePageSpace(70);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(80, 80, 80);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
         doc.text('Blood Pressure Trend', 14, y); y += 4;
         doc.addImage(bpPng, 'PNG', 14, y, 182, 60);
         y += 64;
@@ -424,7 +440,7 @@ export const Settings: React.FC<SettingsProps> = ({
       }) : null;
       if (hrPng) {
         ensurePageSpace(70);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(80, 80, 80);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
         doc.text('Heart Rate Trend', 14, y); y += 4;
         doc.addImage(hrPng, 'PNG', 14, y, 182, 60);
         y += 64;
@@ -445,7 +461,7 @@ export const Settings: React.FC<SettingsProps> = ({
         });
         if (spo2Png) {
           ensurePageSpace(70);
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(80, 80, 80);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
           doc.text('Blood Oxygen (SpO₂) Trend', 14, y); y += 4;
           doc.addImage(spo2Png, 'PNG', 14, y, 182, 60);
           y += 64;
@@ -454,13 +470,13 @@ export const Settings: React.FC<SettingsProps> = ({
     }
 
 
-    drawHeader(`1. BLOOD PRESSURE & HEART RATE (${periodLabel})`, [79, 93, 117], vitalsCols);
+    drawHeader(`1. BLOOD PRESSURE & HEART RATE (${periodLabel})`, vitalsCols);
 
     if (vitalsFiltered.length === 0) {
       doc.text(`No vitals recorded in the selected period.`, 16, y); y += 10;
     } else {
       vitalsFiltered.forEach(v => {
-        if (y + 7 > 280) drawContinuationHeader("1. BLOOD PRESSURE & HEART RATE (Cont.)", [79, 93, 117], vitalsCols);
+        if (y + 7 > 280) drawContinuationHeader("1. BLOOD PRESSURE & HEART RATE (Cont.)", vitalsCols);
         doc.setFontSize(8);
         const bpStatus = (v.systolic != null && v.diastolic != null) 
           ? evaluateBP(v.systolic, v.diastolic).status
@@ -513,15 +529,17 @@ export const Settings: React.FC<SettingsProps> = ({
     ]);
 
     const drawGlucoseGroupHeader = () => {
-      doc.setFillColor(115, 93, 120);
+      doc.setFillColor(...PDF_THEME.brand);
       doc.rect(14, y, 182, 7, 'F');
+      doc.setFillColor(...PDF_THEME.accent);
+      doc.rect(14, y + 6, 182, 1, 'F');
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.setTextColor(255, 255, 255);
+      doc.setTextColor(...PDF_THEME.white);
       glucoseGroupCols.forEach(c => doc.text(c.name, c.x, y + 5));
       y += 12;
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(60, 60, 60);
+      doc.setTextColor(...PDF_THEME.text);
     };
 
     const drawGlucoseGroupContinuation = (groupLabel: string) => {
@@ -529,7 +547,7 @@ export const Settings: React.FC<SettingsProps> = ({
       y = 20;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
-      doc.setTextColor(50, 50, 50);
+      doc.setTextColor(...PDF_THEME.brand);
       doc.text(`2. BLOOD GLUCOSE (LAST 30 DAYS) — ${groupLabel} (Cont.)`, 14, y);
       y += 10;
       drawGlucoseGroupHeader();
@@ -541,17 +559,17 @@ export const Settings: React.FC<SettingsProps> = ({
       const glucoseChartOpts = (yLabel: string) => ({
         animation: false as const,
         responsive: false,
-        plugins: { legend: { position: 'top' as const, labels: { font: { size: 13 } } } },
+        plugins: { legend: { position: 'top' as const, labels: { color: PDF_THEME.chartText, font: { size: 13 } } } },
         scales: {
-          x: { ticks: { font: { size: 10 } } },
-          y: { ticks: { font: { size: 10 } }, title: { display: true, text: yLabel, font: { size: 11 } } }
+          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } } },
+          y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } }, title: { display: true, text: yLabel, color: PDF_THEME.chartText, font: { size: 11 } } }
         }
       });
 
       const glucoseContexts: Array<{ key: GlucoseRecord['context']; label: string; color: string }> = [
-        { key: 'fasting',   label: 'Fasting Glucose',   color: 'rgb(115, 93, 200)' },
-        { key: 'pre-meal',  label: 'Pre-Meal Glucose',  color: 'rgb(60, 160, 100)'  },
-        { key: 'post-meal', label: 'Post-Meal Glucose', color: 'rgb(220, 120, 50)'  },
+        { key: 'fasting',   label: 'Fasting Glucose',   color: 'rgb(0, 156, 246)' },
+        { key: 'pre-meal',  label: 'Pre-Meal Glucose',  color: 'rgb(0, 134, 154)' },
+        { key: 'post-meal', label: 'Post-Meal Glucose', color: 'rgb(80, 126, 160)' },
       ];
 
       for (const ctx of glucoseContexts) {
@@ -581,7 +599,7 @@ export const Settings: React.FC<SettingsProps> = ({
         });
         if (ctxPng) {
           ensurePageSpace(68);
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(80, 80, 80);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
           doc.text(`${ctx.label} Trend`, 14, y); y += 4;
           doc.addImage(ctxPng, 'PNG', 14, y, 182, 60);
           y += 64;
@@ -592,14 +610,14 @@ export const Settings: React.FC<SettingsProps> = ({
     ensurePageSpace(20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
-    doc.setTextColor(50, 50, 50);
+    doc.setTextColor(...PDF_THEME.brand);
     doc.text(`2. BLOOD GLUCOSE (${periodLabel})`, 14, y);
     y += 10;
 
     if (glucoseFiltered.length === 0) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(60, 60, 60);
+      doc.setTextColor(...PDF_THEME.text);
       doc.text("No glucose readings recorded in the selected period.", 16, y);
       y += 10;
     } else {
@@ -610,14 +628,14 @@ export const Settings: React.FC<SettingsProps> = ({
         ensurePageSpace(18);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
-        doc.setTextColor(80, 60, 90);
+        doc.setTextColor(...PDF_THEME.brand);
         doc.text(`${label} (${groupLogs.length} reading${groupLogs.length === 1 ? '' : 's'})`, 16, y);
         y += 7;
 
         if (groupLogs.length === 0) {
           doc.setFont("helvetica", "italic");
           doc.setFontSize(8);
-          doc.setTextColor(120, 120, 120);
+          doc.setTextColor(...PDF_THEME.muted);
           doc.text(`No ${label.toLowerCase()} readings in the selected period.`, 16, y);
           y += 8;
           return;
@@ -675,8 +693,11 @@ export const Settings: React.FC<SettingsProps> = ({
         options: {
           animation: false,
           responsive: false,
-          plugins: { legend: { position: 'top', labels: { font: { size: 14 } } } },
-          scales: { x: { ticks: { font: { size: 11 } } }, y: { ticks: { font: { size: 11 } }, title: { display: true, text: 'kg', font: { size: 12 } } } }
+          plugins: { legend: { position: 'top', labels: { color: PDF_THEME.chartText, font: { size: 14 } } } },
+          scales: {
+            x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 11 } } },
+            y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 11 } }, title: { display: true, text: 'kg', color: PDF_THEME.chartText, font: { size: 12 } } }
+          }
         }
       });
       if (weightChartPng) {
@@ -686,13 +707,13 @@ export const Settings: React.FC<SettingsProps> = ({
       }
     }
 
-    drawHeader(`3. WEIGHT TRACKER (${periodLabel})`, [88, 125, 105], weightCols);
+    drawHeader(`3. WEIGHT TRACKER (${periodLabel})`, weightCols);
 
     if (weightsFiltered.length === 0) {
       doc.text(`No weight readings recorded in the selected period.`, 16, y); y += 10;
     } else {
       weightsFiltered.forEach(w => {
-        if (y + 7 > 280) drawContinuationHeader("3. WEIGHT TRACKER (Cont.)", [34, 139, 34], weightCols);
+        if (y + 7 > 280) drawContinuationHeader("3. WEIGHT TRACKER (Cont.)", weightCols);
         doc.setFontSize(8);
         const noteLines = doc.splitTextToSize(w.notes || '', 40).slice(0, 2);
         doc.text(fmtDT(w.timestamp), 16, y);
@@ -711,7 +732,7 @@ export const Settings: React.FC<SettingsProps> = ({
       const drawLabReportsSectionHeader = () => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
-      doc.setTextColor(50, 50, 50);
+      doc.setTextColor(...PDF_THEME.brand);
       doc.text("4. MEDICAL LAB REPORTS", 14, y);
 
       y += 8;
@@ -722,14 +743,14 @@ export const Settings: React.FC<SettingsProps> = ({
 
       ensurePageSpace(30);
 
-      doc.setDrawColor(168, 115, 75);
+      doc.setDrawColor(...PDF_THEME.accent);
       doc.setLineWidth(0.3);
-      doc.setFillColor(252, 248, 244);
+      doc.setFillColor(...PDF_THEME.accentLight);
       doc.roundedRect(14, y, 182, 8, 1, 1, "FD");
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9);
-      doc.setTextColor(95, 70, 45);
+      doc.setTextColor(...PDF_THEME.brand);
 
       const titleText = r.title && r.title !== reportType
         ? `${r.title} (${reportType})`
@@ -773,7 +794,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
-      doc.setTextColor(50, 50, 50);
+      doc.setTextColor(...PDF_THEME.brand);
       doc.text("Lab Results", 16, y);
 
       y += 5;
@@ -799,12 +820,14 @@ export const Settings: React.FC<SettingsProps> = ({
 
         // ─── Table header ───────────────────────────────────────────────────
 
-        doc.setFillColor(168, 115, 75);
+        doc.setFillColor(...PDF_THEME.brand);
         doc.rect(16, y, 176, headerHeight, "F");
+        doc.setFillColor(...PDF_THEME.accent);
+        doc.rect(16, y + headerHeight - 1, 176, 1, "F");
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(7);
-        doc.setTextColor(255, 255, 255);
+        doc.setTextColor(...PDF_THEME.white);
 
         doc.text(
           "Parameter",
@@ -836,7 +859,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
-        doc.setTextColor(60, 60, 60);
+        doc.setTextColor(...PDF_THEME.text);
 
         paramKeys.forEach((key, paramIndex) => {
           // Parameter
@@ -891,7 +914,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
           // Alternating row background
           if (paramIndex % 2 === 0) {
-            doc.setFillColor(248, 248, 248);
+            doc.setFillColor(...PDF_THEME.surface);
             doc.rect(
               16,
               y,
@@ -952,7 +975,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
-        doc.setTextColor(60, 60, 60);
+        doc.setTextColor(...PDF_THEME.text);
 
         const resultLines = doc.splitTextToSize(
           r.data.trim(),
@@ -971,7 +994,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
         doc.setFont("helvetica", "italic");
         doc.setFontSize(8);
-        doc.setTextColor(120, 120, 120);
+        doc.setTextColor(...PDF_THEME.muted);
 
         doc.text(
           "No lab results recorded.",
@@ -991,7 +1014,7 @@ export const Settings: React.FC<SettingsProps> = ({
 
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8);
-        doc.setTextColor(50, 50, 50);
+        doc.setTextColor(...PDF_THEME.brand);
 
         doc.text(
           "Notes / Observations",
@@ -1002,7 +1025,7 @@ export const Settings: React.FC<SettingsProps> = ({
         y += 5;
 
         doc.setFont("helvetica", "normal");
-        doc.setTextColor(60, 60, 60);
+        doc.setTextColor(...PDF_THEME.text);
 
         const noteLines = doc.splitTextToSize(
           r.notes.trim(),
@@ -1028,7 +1051,7 @@ export const Settings: React.FC<SettingsProps> = ({
     if (selectedReportsToExport.length === 0) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.setTextColor(60, 60, 60);
+      doc.setTextColor(...PDF_THEME.text);
 
       doc.text(
         "No medical reports selected.",
@@ -1058,7 +1081,7 @@ export const Settings: React.FC<SettingsProps> = ({
       doc.setPage(i);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.setTextColor(120, 120, 120);
+      doc.setTextColor(...PDF_THEME.muted);
       doc.text(
         `VitalDiary • Page ${i} of ${pageCount}`,
         145,
