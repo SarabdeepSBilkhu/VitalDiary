@@ -4,6 +4,7 @@ import type { VitalsRecord, GlucoseRecord } from '../utils/evaluators';
 import { api, type WeightRecord, type ReportRecord, type ProfileRecord } from '../utils/api';
 import { evaluateBP, evaluateHR, evaluateSpO2, evaluateTemperature, evaluateGlucose, formatDateLabel, calculateNormalWeightRange } from '../utils/evaluators';
 import { Line } from 'react-chartjs-2';
+import type { TooltipItem } from 'chart.js';
 import {
   parseReportParameters,
   REPORT_TYPE_OPTIONS,
@@ -860,6 +861,15 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
       },
 
       tooltip: {
+        filter: (item: TooltipItem<'line'>) => {
+          const text = (item.dataset.label || '').toLowerCase();
+          return (
+            !text.includes('normal range') &&
+            !text.startsWith('normal:') &&
+            !text.includes('systolic:') &&
+            !text.includes('diastolic:')
+          );
+        },
         titleFont: { family: 'Outfit' },
         bodyFont: { family: 'Outfit' },
       },
