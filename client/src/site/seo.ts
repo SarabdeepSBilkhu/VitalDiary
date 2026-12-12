@@ -54,6 +54,12 @@ export const PAGE_SEO: Record<PublicRoute, PageSeo> = {
     description: 'Review VitalDiary subscription cancellation, refund, and payment dispute information.',
     robots: 'index,follow'
   },
+  shipping: {
+    path: '/shipping/',
+    title: 'Shipping & Delivery Policy | VitalDiary',
+    description: 'Learn how VitalDiary digital subscriptions are delivered and what to do if access is delayed.',
+    robots: 'index,follow'
+  },
   contact: {
     path: '/contact/',
     title: 'Contact VitalDiary | Support & Business Information',
@@ -80,6 +86,7 @@ export const INDEXABLE_PUBLIC_ROUTES: PublicRoute[] = [
   'terms',
   'privacy',
   'refund',
+  'shipping',
   'contact'
 ];
 

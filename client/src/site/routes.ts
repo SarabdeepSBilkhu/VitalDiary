@@ -8,6 +8,7 @@ export type PublicRoute =
   | 'terms'
   | 'privacy'
   | 'refund'
+  | 'shipping'
   | 'contact'
   | 'checkout'
   | 'not-found';
@@ -27,6 +28,8 @@ export function getPublicRoute(pathname: string = window.location.pathname): Pub
       return 'privacy';
     case '/refund':
       return 'refund';
+    case '/shipping':
+      return 'shipping';
     case '/contact':
       return 'contact';
     case '/checkout':

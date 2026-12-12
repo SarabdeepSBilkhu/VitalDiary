@@ -1,5 +1,5 @@
 import { AlertTriangle, Check } from 'lucide-react';
-import { BUSINESS_INFO, PUBLIC_PLANS } from './business';
+import { BUSINESS_INFO, BUSINESS_USE_CASE, PUBLIC_PLANS } from './business';
 import { PublicLink } from './PublicLink';
 
 export const PrivacyPolicyContent = () => (
@@ -62,14 +62,30 @@ export const RefundPolicyContent = () => (
   </div>
 );
 
+export const DeliveryPolicyContent = () => (
+  <div>
+    <h4 className="font-semibold text-primary mb-1">1. Digital service delivery</h4>
+    <p className="mb-3">VitalDiary sells online access to its health diary and Premium features. No physical products are sold or shipped. Premium access is activated online after successful payment confirmation.</p>
+
+    <h4 className="font-semibold text-primary mb-1">2. Delayed or missing access</h4>
+    <p className="mb-3">If payment is confirmed but Premium access is not available in your account, contact <a href={`mailto:${BUSINESS_INFO.email}`} style={{ color: 'var(--color-primary)' }}>{BUSINESS_INFO.email}</a> with your account email and payment or transaction ID so we can investigate.</p>
+
+    <h4 className="font-semibold text-primary mb-1">3. Access requirements</h4>
+    <p>Access is provided through the VitalDiary website and requires an internet connection and a user account. Subscription duration and features are shown on the <PublicLink href="/pricing">Pricing</PublicLink> page and at checkout.</p>
+  </div>
+);
+
 export const ContactContent = () => (
   <div>
     <p className="mb-3">For business inquiries, billing assistance, or technical support, please contact us:</p>
+    <h4 className="font-semibold text-primary mb-1">Business Use Case</h4>
+    <p className="mb-3">{BUSINESS_USE_CASE}</p>
     <div className="panel mb-3" style={{ background: 'var(--bg-surface-elevated)', padding: '1.25rem' }}>
       <p className="mb-2"><strong>Platform Name:</strong> {BUSINESS_INFO.platformName}</p>
       <p className="mb-2"><strong>Legal Owner:</strong> {BUSINESS_INFO.legalOwner}</p>
       <p className="mb-2"><strong>Business Type:</strong> {BUSINESS_INFO.businessType}</p>
-      <p className="mb-2"><strong>Business Address:</strong> {BUSINESS_INFO.address}</p>
+      <p className="mb-2"><strong>Registered Business Address:</strong> {BUSINESS_INFO.address}</p>
+      <p className="mb-2"><strong>GSTIN:</strong> {BUSINESS_INFO.gstinStatus}</p>
       <p className="mb-2"><strong>Website:</strong> <a href={BUSINESS_INFO.website} target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)' }}>{BUSINESS_INFO.website}</a></p>
       <p className="mb-2"><strong>Email Support:</strong> <a href={`mailto:${BUSINESS_INFO.email}`} style={{ color: 'var(--color-primary)' }}>{BUSINESS_INFO.email}</a></p>
       <p className="mb-2"><strong>Support Hours:</strong> {BUSINESS_INFO.supportHours}</p>
@@ -82,7 +98,7 @@ export const ContactContent = () => (
 
 export const PricingContent = () => (
   <div>
-    <p className="mb-3">VitalDiary provides transparent digital health subscription plans. All prices are in Indian Rupees (INR) and include applicable digital service taxes.</p>
+    <p className="mb-3">VitalDiary provides digital health subscription plans. Prices are in Indian Rupees (INR); the plan price and amount due are shown before payment. GSTIN: {BUSINESS_INFO.gstinStatus}.</p>
     <div className="public-plan-grid mb-3">
       {PUBLIC_PLANS.map((plan) => (
         <div key={plan.id} className={`public-plan-card ${plan.id === 'yearly' ? 'featured' : ''}`}>
@@ -103,6 +119,6 @@ export const PricingContent = () => (
         </div>
       ))}
     </div>
-    <p className="text-xs text-muted">VitalDiary is a digital subscription service. No physical products are shipped. Payments are processed securely through PayU or Razorpay.</p>
+    <p className="text-xs text-muted">VitalDiary is a digital subscription service. No physical products are shipped. See our <PublicLink href="/shipping">Shipping &amp; Delivery Policy</PublicLink>. Payments are processed securely through PayU or Razorpay.</p>
   </div>
 );

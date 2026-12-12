@@ -3,10 +3,14 @@ export const BUSINESS_INFO = {
   legalOwner: 'Sarabdeep Singh Bilkhu',
   businessType: 'Individually Owned and Operated',
   address: 'Jalandhar, Punjab, India - 144033',
+  gstinStatus: 'No GSTIN',
   website: 'https://vitaldiary.app',
   email: 'support@vitaldiary.app',
   supportHours: 'Monday – Saturday, 9:00 AM – 6:00 PM IST'
 } as const;
+
+export const BUSINESS_USE_CASE =
+  'VitalDiary is a web-based health diary for individuals to record and organize personal readings, medication schedules, and lab report metrics. Users can review trends, export reports, and optionally use informational AI summaries. VitalDiary is not a medical provider and does not diagnose or treat health conditions. The service is offered through a free plan and paid monthly or yearly digital subscriptions.';
 
 export const OWNERSHIP_STATEMENT =
   'VitalDiary is an independently developed and operated digital platform owned and managed by Sarabdeep Singh Bilkhu. It provides digital services directly to users through its website, vitaldiary.app.';

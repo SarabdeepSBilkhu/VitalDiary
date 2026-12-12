@@ -21,9 +21,10 @@ import {
   X
 } from 'lucide-react';
 import type { User } from '../utils/api';
-import { BUSINESS_INFO, OWNERSHIP_STATEMENT, PUBLIC_PLANS } from './business';
+import { BUSINESS_INFO, BUSINESS_USE_CASE, OWNERSHIP_STATEMENT, PUBLIC_PLANS } from './business';
 import {
   ContactContent,
+  DeliveryPolicyContent,
   PricingContent,
   PrivacyPolicyContent,
   RefundPolicyContent,
@@ -41,6 +42,7 @@ const NAV_LINKS: Array<{ href: string; label: string; route: PublicRoute }> = [
   { href: '/terms', label: 'Terms', route: 'terms' },
   { href: '/privacy', label: 'Privacy', route: 'privacy' },
   { href: '/refund', label: 'Refunds', route: 'refund' },
+  { href: '/shipping', label: 'Delivery', route: 'shipping' },
   { href: '/contact', label: 'Contact', route: 'contact' }
 ];
 
@@ -153,6 +155,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
             <PublicLink href="/terms">Terms of Service</PublicLink>
             <PublicLink href="/privacy">Privacy Policy</PublicLink>
             <PublicLink href="/refund">Refund Policy</PublicLink>
+            <PublicLink href="/shipping">Shipping &amp; Delivery Policy</PublicLink>
           </div>
           <div>
             <h4>Contact</h4>
@@ -167,6 +170,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
               <div><strong>Legal Owner:</strong> {BUSINESS_INFO.legalOwner}</div>
               <div><strong>Type:</strong> {BUSINESS_INFO.businessType}</div>
               <div><strong>Address:</strong> {BUSINESS_INFO.address}</div>
+              <div><strong>GSTIN:</strong> {BUSINESS_INFO.gstinStatus}</div>
               <div><strong>Website:</strong> <a href={BUSINESS_INFO.website} target="_blank" rel="noreferrer">{BUSINESS_INFO.website}</a></div>
             </div>
           </div>
@@ -333,7 +337,9 @@ const HomePage: React.FC<{ route: PublicRoute; user: User | null }> = ({ route, 
             <span><strong>Legal owner:</strong> {BUSINESS_INFO.legalOwner}</span>
             <span><strong>Business type:</strong> {BUSINESS_INFO.businessType}</span>
             <span><strong>Address:</strong> {BUSINESS_INFO.address}</span>
+            <span><strong>GSTIN:</strong> {BUSINESS_INFO.gstinStatus}</span>
             <span><strong>Contact:</strong> <a href={`mailto:${BUSINESS_INFO.email}`}>{BUSINESS_INFO.email}</a></span>
+            <span><strong>Business use case:</strong> {BUSINESS_USE_CASE}</span>
           </div>
         </div>
       </section>
@@ -410,6 +416,7 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
             <div className="public-summary-row"><span>Billing</span><strong>{selectedPlan.billing}</strong></div>
             <div className="public-summary-row"><span>Payment method</span><strong>{gatewayLabel} checkout</strong></div>
             <div className="public-summary-row"><span>Seller</span><strong>{BUSINESS_INFO.legalOwner}</strong></div>
+            <div className="public-summary-row"><span>GSTIN</span><strong>{BUSINESS_INFO.gstinStatus}</strong></div>
 
             <div className="public-policy-links mt-3">
               <PublicLink href="/terms">Terms</PublicLink>
@@ -417,6 +424,8 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
               <PublicLink href="/privacy">Privacy</PublicLink>
               <span>•</span>
               <PublicLink href="/refund">Refunds</PublicLink>
+              <span>•</span>
+              <PublicLink href="/shipping">Delivery</PublicLink>
               <span>•</span>
               <PublicLink href="/contact">Contact</PublicLink>
             </div>
@@ -564,6 +573,9 @@ export const PublicSite: React.FC<{
       break;
     case 'refund':
       page = <LegalPage route={route} user={user} eyebrow="Billing" title="Cancellation & Refund Policy" lead="How cancellations, refunds, and payment disputes are handled."><RefundPolicyContent /></LegalPage>;
+      break;
+    case 'shipping':
+      page = <LegalPage route={route} user={user} eyebrow="Delivery" title="Shipping & Delivery Policy" lead="How VitalDiary digital subscriptions are delivered and accessed."><DeliveryPolicyContent /></LegalPage>;
       break;
     case 'contact':
       page = <LegalPage route={route} user={user} eyebrow="Contact" title="Contact Us & Business Info" lead="Reach the VitalDiary team for support, billing, or business inquiries."><ContactContent /></LegalPage>;
