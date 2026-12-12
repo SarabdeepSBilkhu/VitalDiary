@@ -79,6 +79,8 @@ export interface AiConversation extends AiConversationSummary {
   messages: Array<{ role: 'user' | 'assistant'; content: string }>;
 }
 
+export type AiHealthDataCategory = 'bp' | 'glucose' | 'weight' | 'medications' | 'reports' | 'profile';
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -372,9 +374,10 @@ export const api = {
 
   async sendAiMessage(
     messages: Array<{ role: 'user' | 'assistant'; content: string }>,
-    conversationId?: string
+    conversationId?: string,
+    healthDataCategories: AiHealthDataCategory[] = []
   ): Promise<{ reply: { role: string; content: string }; conversation: AiConversationSummary }> {
-    return await request('/api/ai/chat', 'POST', { messages, conversationId });
+    return await request('/api/ai/chat', 'POST', { messages, conversationId, healthDataCategories });
   },
 
   // Admin

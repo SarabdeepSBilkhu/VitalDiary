@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Send, Bot, User, AlertTriangle, HelpCircle, Plus, MessageSquare, Trash2, Loader2
+  Send, Bot, User, AlertTriangle, HelpCircle, Plus, MessageSquare, Trash2, Loader2, Database, ArrowLeft
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { api } from '../utils/api';
-import type { AiConversationSummary } from '../utils/api';
+import type { AiConversationSummary, AiHealthDataCategory } from '../utils/api';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -16,6 +16,19 @@ interface AiAssistantProps {
   showToast: (message: string, type?: 'success' | 'danger' | 'warning' | 'info') => void;
 }
 
+const healthDataOptions: Array<{
+  value: AiHealthDataCategory;
+  label: string;
+  description: string;
+}> = [
+  { value: 'bp', label: 'Vitals', description: 'All-time summary and up to 7 recent readings' },
+  { value: 'glucose', label: 'Glucose', description: 'All-time summary and up to 7 recent readings' },
+  { value: 'weight', label: 'Weight', description: 'All-time summary and up to 7 recent readings' },
+  { value: 'medications', label: 'Medications', description: 'Your current medication list' },
+  { value: 'reports', label: 'Reports', description: '3 latest reports, up to 200 characters each' },
+  { value: 'profile', label: 'Profile', description: 'Name, age, gender, blood group, and height' }
+];
+
 const welcomeMessage: Message = {
   role: 'assistant',
   content: "Hello! I am your VitalDiary AI health companion. I can analyze your health logs, check your medication schedules, summarize medical reports, or provide general wellness insights.\n\nHow can I help you today?"
@@ -25,6 +38,8 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+  const [selectedDataCategories, setSelectedDataCategories] = useState<AiHealthDataCategory[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -67,20 +82,28 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
 
   const handleNewChat = () => {
     if (loading || openingConversation) return;
+    setMobileHistoryOpen(false);
     setActiveConversationId(null);
     setMessages([welcomeMessage]);
     setInput('');
+    setSelectedDataCategories([]);
     setApiKeyError(null);
   };
 
   const handleOpenConversation = async (id: string) => {
-    if (id === activeConversationId || loading || openingConversation) return;
+    if (id === activeConversationId) {
+      setMobileHistoryOpen(false);
+      return;
+    }
+    if (loading || openingConversation) return;
     setOpeningConversation(true);
     try {
       const conversation = await api.getAiConversation(id);
       setActiveConversationId(conversation.id);
       setMessages(conversation.messages);
+      setSelectedDataCategories([]);
       setApiKeyError(null);
+      setMobileHistoryOpen(false);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to open this conversation.', 'danger');
     } finally {
@@ -110,18 +133,24 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
 
     const userMessage: Message = { role: 'user', content: textToSend.trim() };
     const conversationMessages = [...messages, userMessage];
+    const categoriesForMessage = selectedDataCategories;
     setMessages(conversationMessages);
     setInput('');
     setLoading(true);
     setApiKeyError(null);
 
     try {
-      const res = await api.sendAiMessage(conversationMessages, activeConversationId || undefined);
+      const res = await api.sendAiMessage(
+        conversationMessages,
+        activeConversationId || undefined,
+        categoriesForMessage
+      );
       setMessages(previous => [...previous, {
         role: 'assistant',
         content: res.reply.content
       }]);
       setActiveConversationId(res.conversation.id);
+      setSelectedDataCategories([]);
       setConversations(previous => [
         res.conversation,
         ...previous.filter(item => item.id !== res.conversation.id)
@@ -146,10 +175,20 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   };
 
   return (
-    <div className="ai-assistant-layout">
-      <aside className="ai-history-sidebar" aria-label="Chat history">
+    <div className={`ai-assistant-layout ${mobileHistoryOpen ? 'mobile-history-open' : ''}`}>
+      <aside id="ai-chat-history" className="ai-history-sidebar" aria-label="Chat history">
         <div className="ai-history-header">
-          <span>Recent chats</span>
+          <div className="ai-history-heading">
+            <span>Recent chats</span>
+            <button
+              type="button"
+              className="ai-history-back"
+              onClick={() => setMobileHistoryOpen(false)}
+            >
+              <ArrowLeft size={16} />
+              <span>Back to chat</span>
+            </button>
+          </div>
           <button
             type="button"
             className="ai-new-chat-btn"
@@ -210,6 +249,16 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
               <span className="text-xs text-muted">Powered by Groq Llama 3.3</span>
             </div>
           </div>
+          <button
+            type="button"
+            className="ai-mobile-history-toggle"
+            onClick={() => setMobileHistoryOpen(true)}
+            aria-controls="ai-chat-history"
+            aria-expanded={mobileHistoryOpen}
+          >
+            <MessageSquare size={16} />
+            <span>Chats</span>
+          </button>
         </div>
 
         {apiKeyError && (
@@ -284,6 +333,49 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
             </div>
           </div>
         )}
+
+        <div className="ai-data-controls">
+          <details>
+            <summary>
+              <Database size={15} />
+              <span>
+                Health records: {selectedDataCategories.length === 0
+                  ? 'none selected'
+                  : healthDataOptions
+                    .filter(option => selectedDataCategories.includes(option.value))
+                    .map(option => option.label)
+                    .join(', ')}
+              </span>
+            </summary>
+            <div className="ai-data-options">
+              <p className="ai-data-disclosure">
+                These selections apply to your next message only. Your message and recent chat context are sent to the AI service either way.
+                {selectedDataCategories.some(category => ['bp', 'glucose', 'weight', 'reports'].includes(category)) &&
+                  ' Up to 3 related log excerpts (about 1,800 characters total) from selected record types may also be included.'}
+              </p>
+              <div className="ai-data-option-grid">
+                {healthDataOptions.map(option => (
+                  <label key={option.value} className="ai-data-option">
+                    <input
+                      type="checkbox"
+                      checked={selectedDataCategories.includes(option.value)}
+                      disabled={loading || openingConversation}
+                      onChange={() => {
+                        setSelectedDataCategories(previous => previous.includes(option.value)
+                          ? previous.filter(category => category !== option.value)
+                          : [...previous, option.value]);
+                      }}
+                    />
+                    <span>
+                      <strong>{option.label}</strong>
+                      <small>{option.description}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </details>
+        </div>
 
         <form
           onSubmit={event => {

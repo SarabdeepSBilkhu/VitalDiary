@@ -119,18 +119,22 @@ function deleteUserEmbeddings(userId) {
  * Search for the top-k most semantically similar log entries for a given user.
  * Returns an array of { log_id, log_type, summary, distance } objects.
  */
-async function searchSimilarLogs(userId, queryText, k = 5) {
-  if (!vecDb) return [];
+async function searchSimilarLogs(userId, queryText, k = 5, logTypes) {
+  if (!vecDb || (Array.isArray(logTypes) && logTypes.length === 0)) return [];
 
   try {
     const queryVector = await embed(queryText);
+    const typeFilter = Array.isArray(logTypes)
+      ? `AND log_type IN (${logTypes.map(() => '?').join(', ')})`
+      : '';
     const rows = vecDb.prepare(`
       SELECT log_id, log_type, summary, distance
       FROM vec_logs
       WHERE user_id = CAST(? AS INTEGER)
+      ${typeFilter}
       ORDER BY vec_distance_cosine(embedding, ?) ASC
       LIMIT ?
-    `).all(userId, queryVector, k);
+    `).all(userId, ...(logTypes || []), queryVector, k);
 
     return rows;
   } catch (err) {

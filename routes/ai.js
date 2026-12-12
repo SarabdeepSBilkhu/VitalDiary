@@ -7,6 +7,16 @@ const { attachSubscription } = require('../middleware/subscription');
 const { searchSimilarLogs } = require('../services/vectorStore');
 const { encrypt, decrypt, isEncrypted } = require('../services/encryption');
 
+const HEALTH_DATA_CATEGORIES = ['bp', 'glucose', 'weight', 'medications', 'reports', 'profile'];
+const RAG_LOG_TYPES_BY_CATEGORY = {
+  bp: ['vitals'],
+  glucose: ['glucose'],
+  weight: ['weight'],
+  medications: [],
+  reports: ['reports'],
+  profile: []
+};
+
 function getMaxResponseTokens(isPremium) {
   const minimumTokens = 1200;
   const defaultTokens = isPremium ? 2400 : 1600;
@@ -15,6 +25,12 @@ function getMaxResponseTokens(isPremium) {
     ? configuredTokens
     : defaultTokens;
   return Math.min(Math.max(requestedTokens, minimumTokens), 4096);
+}
+
+function normalizeHealthDataCategories(categories) {
+  if (!Array.isArray(categories) || categories.length > HEALTH_DATA_CATEGORIES.length) return null;
+  if (categories.some(category => !HEALTH_DATA_CATEGORIES.includes(category))) return null;
+  return [...new Set(categories)];
 }
 
 router.use(authenticateToken);
@@ -96,46 +112,6 @@ Keep ordinary answers concise, generally under 100 words. Use short paragraphs o
 For medical questions, provide general information rather than a definitive diagnosis. Do not advise changing medication dosages without a clinician's guidance. Identify urgent warning signs and recommend appropriate medical care.`.trim();
 
 /**
- * Question routing: categorizes user questions using keyword matching.
- * Handles single-topic and multi-topic questions.
- */
-function getQuestionCategories(message) {
-  if (!message || typeof message !== 'string') return ['general'];
-  const q = message.toLowerCase();
-  const categories = new Set();
-
-  if (/blood pressure|\bbp\b|systolic|diastolic|hypertension|hypotension|my (resting )?(heart rate|hr|pulse)/i.test(q)) {
-    categories.add('bp');
-  }
-
-  if (/glucose|blood sugar|sugar level|sugar reading|\bhba1c\b|hyperglycemia|hypoglycemia|insulin/i.test(q)) {
-    categories.add('glucose');
-  }
-
-  if (/weight|body weight|\bbmi\b|\bweigh\b/i.test(q)) {
-    categories.add('weight');
-  }
-
-  if (/medication|medicine|medicines|tablet|tablets|prescription|drug|drugs|dosage|dose\b|pill|pills/i.test(q)) {
-    categories.add('medications');
-  }
-
-  if (/report|reports|lab result|lab results|test result|test results|blood test|urine test|biopsy|scan|panel|abg|arterial blood gas/i.test(q)) {
-    categories.add('reports');
-  }
-
-  if (/my health|health summary|overall health|health trends?|health status|how am i doing|overview|summary\b/i.test(q)) {
-    categories.add('summary');
-  }
-
-  if (categories.size === 0) {
-    return ['general'];
-  }
-
-  return Array.from(categories);
-}
-
-/**
  * Clean date helper for compact LLM context
  */
 function formatDate(ts) {
@@ -168,12 +144,12 @@ function getRecentMessages(messages, limit = 6) {
 async function fetchRelevantHealthData(userId, categories) {
   const data = {};
 
-  const needsBP = categories.includes('bp') || categories.includes('summary');
-  const needsGlucose = categories.includes('glucose') || categories.includes('summary');
-  const needsWeight = categories.includes('weight') || categories.includes('summary');
-  const needsMedications = categories.includes('medications') || categories.includes('summary');
+  const needsBP = categories.includes('bp');
+  const needsGlucose = categories.includes('glucose');
+  const needsWeight = categories.includes('weight');
+  const needsMedications = categories.includes('medications');
   const needsReports = categories.includes('reports');
-  const needsProfile = categories.includes('summary');
+  const needsProfile = categories.includes('profile');
 
   if (needsProfile) {
     data.profile = await dbQuery.get(
@@ -365,6 +341,18 @@ function buildHealthContext(categories, data) {
         break;
       }
 
+      case 'profile': {
+        const parts = ['[Profile]'];
+        if (data.profile) {
+          const p = data.profile;
+          parts.push(`Name: ${p.name || 'Not provided'}; age: ${p.age ?? 'Not provided'}; gender: ${p.gender || 'Not provided'}; blood group: ${p.blood_group || 'Not provided'}; height: ${p.height || 'Not provided'}.`);
+        } else {
+          parts.push('No profile details recorded.');
+        }
+        sections.push(parts.join('\n'));
+        break;
+      }
+
       case 'reports': {
         const parts = ['[Medical Reports]'];
         if (data.recentReports && data.recentReports.length > 0) {
@@ -376,31 +364,6 @@ function buildHealthContext(categories, data) {
           parts.push(reportSummaries);
         } else {
           parts.push('No medical reports recorded.');
-        }
-        sections.push(parts.join('\n'));
-        break;
-      }
-
-      case 'summary': {
-        const parts = ['[Health Summary]'];
-        if (data.profile) {
-          const p = data.profile;
-          parts.push(`Profile: ${p.name || 'User'}, Age ${p.age ?? '?'}, ${p.gender || '?'}, Blood Group ${p.blood_group || '?'}.`);
-        }
-        if (data.vitalsStats?.n) {
-          parts.push(`BP Avg: ${data.vitalsStats.avg_sys}/${data.vitalsStats.avg_dia} mmHg, HR Avg: ${data.vitalsStats.avg_hr} bpm.`);
-        }
-        if (data.glucoseStats?.n) {
-          parts.push(`Glucose Avg: ${data.glucoseStats.avg_gl} mg/dL.`);
-        }
-        if (data.weightStats?.n) {
-          parts.push(`Weight Avg: ${data.weightStats.avg_wt} kg.`);
-        }
-        if (data.medications && data.medications.length > 0) {
-          parts.push(`Medications: ${data.medications.map(m => m.name).join(', ')}.`);
-        }
-        if (data.bpAlerts && data.bpAlerts.length > 0) {
-          parts.push(`Alerts: ${data.bpAlerts.join('; ')}`);
         }
         sections.push(parts.join('\n'));
         break;
@@ -546,6 +509,13 @@ router.post('/chat', async (req, res) => {
   )) {
     return res.status(400).json({ error: 'Conversation messages are invalid or exceed the supported limit.' });
   }
+  const requestedCategories = req.body.healthDataCategories === undefined
+    ? []
+    : req.body.healthDataCategories;
+  const categories = normalizeHealthDataCategories(requestedCategories);
+  if (categories === null) {
+    return res.status(400).json({ error: 'Health data categories are invalid.' });
+  }
 
   const normalizedMessages = messages
     .map(message => ({ role: message.role, content: message.content.trim() }))
@@ -571,19 +541,16 @@ router.post('/chat', async (req, res) => {
     const lastUserMessage = [...normalizedMessages].reverse().find(m => m.role === 'user');
     const questionText = lastUserMessage?.content || '';
 
-    // Step 3: Question routing
-    const categories = getQuestionCategories(questionText);
-
-    // Step 4: Fetch only relevant health data
+    // Fetch only the categories explicitly selected by the user.
     const healthData = await fetchRelevantHealthData(userId, categories);
     const healthContextText = buildHealthContext(categories, healthData);
 
-    // Step 5: Limit RAG context (3 chunks max, ~1800 char budget, skipped for purely general questions)
+    // Restrict related-log retrieval to the categories the user selected.
     let ragContextText = '';
-    const isPurelyGeneral = categories.length === 1 && categories[0] === 'general';
-    if (!isPurelyGeneral && questionText) {
+    const selectedRagTypes = [...new Set(categories.flatMap(category => RAG_LOG_TYPES_BY_CATEGORY[category]))];
+    if (selectedRagTypes.length > 0 && questionText) {
       try {
-        const similarLogs = await searchSimilarLogs(userId, questionText, 4);
+        const similarLogs = await searchSimilarLogs(userId, questionText, 4, selectedRagTypes);
         if (similarLogs && similarLogs.length > 0) {
           const seenSummaries = new Set();
           const filteredLogs = [];
@@ -692,9 +659,9 @@ router.post('/chat', async (req, res) => {
 });
 
 module.exports = router;
-module.exports.getQuestionCategories = getQuestionCategories;
 module.exports.getRecentMessages = getRecentMessages;
 module.exports.getMaxResponseTokens = getMaxResponseTokens;
+module.exports.normalizeHealthDataCategories = normalizeHealthDataCategories;
 module.exports.buildHealthContext = buildHealthContext;
 module.exports.fetchRelevantHealthData = fetchRelevantHealthData;
 module.exports.COMPACT_SYSTEM_PROMPT = COMPACT_SYSTEM_PROMPT;

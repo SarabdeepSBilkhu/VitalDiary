@@ -1,9 +1,9 @@
 const request = require('supertest');
 const app = require('../../server');
 const {
-  getQuestionCategories,
   getRecentMessages,
   getMaxResponseTokens,
+  normalizeHealthDataCategories,
   buildHealthContext,
   COMPACT_SYSTEM_PROMPT
 } = require('../../routes/ai');
@@ -30,42 +30,13 @@ describe('VitalDiary AI Optimization', () => {
     });
   });
 
-  describe('Question Categorization & Routing (Step 3)', () => {
-    it('should categorize blood pressure questions correctly', () => {
-      expect(getQuestionCategories('What is my average blood pressure?')).toContain('bp');
-      expect(getQuestionCategories('Has my blood pressure improved recently?')).toContain('bp');
-      expect(getQuestionCategories('What is my systolic and diastolic reading?')).toContain('bp');
-    });
-
-    it('should categorize medication questions correctly', () => {
-      expect(getQuestionCategories('What medications am I taking?')).toContain('medications');
-      expect(getQuestionCategories('Tell me about my dosage and medicine schedule')).toContain('medications');
-    });
-
-    it('should categorize health trends and summary questions correctly', () => {
-      expect(getQuestionCategories('Summarize my health trends.')).toContain('summary');
-      expect(getQuestionCategories('Can you give me an overall health summary?')).toContain('summary');
-    });
-
-    it('should categorize medical report questions correctly', () => {
-      expect(getQuestionCategories('Explain my latest medical report.')).toContain('reports');
-      expect(getQuestionCategories('What were the findings in my recent lab result?')).toContain('reports');
-    });
-
-    it('should categorize glucose and weight questions correctly', () => {
-      expect(getQuestionCategories('What is my average blood sugar?')).toContain('glucose');
-      expect(getQuestionCategories('How much do I weigh?')).toContain('weight');
-    });
-
-    it('should route general health knowledge to general category', () => {
-      expect(getQuestionCategories('What is a normal resting heart rate?')).toEqual(['general']);
-      expect(getQuestionCategories('How much water should I drink daily?')).toEqual(['general']);
-    });
-
-    it('should handle multi-topic questions by retrieving multiple categories', () => {
-      const cats = getQuestionCategories('What is my blood pressure and weight?');
-      expect(cats).toContain('bp');
-      expect(cats).toContain('weight');
+  describe('Explicit health data selection', () => {
+    it('accepts only supported categories and defaults to no categories', () => {
+      expect(normalizeHealthDataCategories([])).toEqual([]);
+      expect(normalizeHealthDataCategories(['glucose', 'reports'])).toEqual(['glucose', 'reports']);
+      expect(normalizeHealthDataCategories(['glucose', 'glucose'])).toEqual(['glucose']);
+      expect(normalizeHealthDataCategories(['summary'])).toBeNull();
+      expect(normalizeHealthDataCategories('glucose')).toBeNull();
     });
   });
 
@@ -186,6 +157,39 @@ describe('VitalDiary AI Optimization', () => {
             expect(res.statusCode).toBe(400);
     });
 
+    it('should not send health records when the user selects no categories', async () => {
+      const originalFetch = global.fetch;
+      const originalApiKey = process.env.GROQ_API_KEY;
+      let interceptedPayload;
+      process.env.GROQ_API_KEY = 'test-mock-key';
+      global.fetch = jest.fn(async (_url, options) => {
+        interceptedPayload = JSON.parse(options.body);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            choices: [{ message: { role: 'assistant', content: 'I can answer without personal records.' } }],
+            usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 }
+          })
+        };
+      });
+
+      try {
+        const res = await request(app)
+          .post('/api/ai/chat')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ messages: [{ role: 'user', content: 'Review my glucose readings.' }] });
+
+        expect(res.statusCode).toBe(200);
+        expect(interceptedPayload.messages[0].content).not.toContain('SUPPLIED HEALTH CONTEXT');
+        expect(interceptedPayload.messages[0].content).not.toContain('[Blood Glucose]');
+      } finally {
+        global.fetch = originalFetch;
+        if (originalApiKey === undefined) delete process.env.GROQ_API_KEY;
+        else process.env.GROQ_API_KEY = originalApiKey;
+      }
+    });
+
     it('should process request and call Groq with optimized payload and log tokens', async () => {
       process.env.GROQ_API_KEY = 'test-mock-key';
 
@@ -226,8 +230,9 @@ describe('VitalDiary AI Optimization', () => {
         .post('/api/ai/chat')
         .set('Authorization', `Bearer ${token}`)
         .send({
+          healthDataCategories: ['glucose'],
           messages: [
-            { role: 'user', content: 'What is my average blood pressure?' }
+            { role: 'user', content: 'What is my average glucose?' }
           ]
         });
 
@@ -240,6 +245,8 @@ describe('VitalDiary AI Optimization', () => {
       expect(interceptedPayload.model).toEqual('openai/gpt-oss-120b');
       expect(interceptedPayload.max_tokens).toEqual(getMaxResponseTokens(false));
       expect(interceptedPayload.temperature).toEqual(0.3);
+      expect(interceptedPayload.messages[0].content).toContain('[Blood Glucose]');
+      expect(interceptedPayload.messages[0].content).not.toContain('[Blood Pressure & Vitals]');
 
       // Verify token usage logging
       expect(infoSpy).toHaveBeenCalledWith(
