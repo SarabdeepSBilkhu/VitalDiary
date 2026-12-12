@@ -110,15 +110,34 @@ app.use('/api/subscription', require('./routes/subscription'));
 
 // Serve Frontend Static Build Assets in Production
 const clientBuildPath = path.join(__dirname, 'client', 'dist');
+app.use((req, res, next) => {
+  const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+  if (['/login', '/register', '/checkout'].includes(normalizedPath)) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
 app.use(express.static(clientBuildPath));
 
-// Fallback Route: Serve index.html for Single Page App client-side routing
+// Keep client-side account routes available while returning a real 404 elsewhere.
 app.get('*', (req, res) => {
-  // If the file exists, it will serve, otherwise serve root index.html
-  res.sendFile(path.join(clientBuildPath, 'index.html'), (err) => {
-    if (err) {
-      // In development when client build doesn't exist yet, return a simple welcome message
-      res.status(200).send('VitalDiary API Server is active. React Client build not found in client/dist yet.');
+  const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+
+  if (normalizedPath.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+
+  if (['/login', '/register', '/checkout'].includes(normalizedPath)) {
+    return res.sendFile(path.join(clientBuildPath, 'index.html'), (err) => {
+      if (err && !res.headersSent) {
+        res.status(503).send('VitalDiary client build is not available.');
+      }
+    });
+  }
+
+  return res.status(404).sendFile(path.join(clientBuildPath, '404.html'), (err) => {
+    if (err && !res.headersSent) {
+      res.status(404).type('text').send('Page not found');
     }
   });
 });

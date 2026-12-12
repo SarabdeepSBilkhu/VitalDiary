@@ -9,7 +9,8 @@ export type PublicRoute =
   | 'privacy'
   | 'refund'
   | 'contact'
-  | 'checkout';
+  | 'checkout'
+  | 'not-found';
 
 export function getPublicRoute(pathname: string = window.location.pathname): PublicRoute {
   const normalized = pathname.replace(/\/+$/, '') || '/';
@@ -30,8 +31,10 @@ export function getPublicRoute(pathname: string = window.location.pathname): Pub
       return 'contact';
     case '/checkout':
       return 'checkout';
-    default:
+    case '/':
       return 'home';
+    default:
+      return 'not-found';
   }
 }
 

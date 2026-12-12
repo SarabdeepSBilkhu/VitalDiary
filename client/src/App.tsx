@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { 
   LayoutDashboard, LineChart as ChartIcon, Calendar, Settings as SettingsIcon, 
   HeartPulse, PlusCircle, LogOut, Sun, Moon, Sparkles, Loader2, UserCircle2, Pill, CircleHelp
@@ -6,26 +6,35 @@ import {
 import { api, getCurrentUser, removeToken } from './utils/api';
 import type { VitalsRecord, GlucoseRecord } from './utils/evaluators';
 import type { WeightRecord, ReportRecord, User } from './utils/api';
-import { Login } from './components/Login';
-import { Register } from './components/Register';
-import { PatientDashboard } from './components/PatientDashboard';
-import { Profile } from './components/Profile';
-import { Medications } from './components/Medications';
-import { Analytics } from './components/Analytics';
-import { CalendarView } from './components/CalendarView';
-import { Settings } from './components/Settings';
 import { LogModal } from './components/LogModal';
-import { AiAssistant } from './components/AiAssistant';
-import { AdminDashboard } from './components/AdminDashboard';
 import { Toast } from './components/Toast';
 import { UpgradeModal } from './components/UpgradeModal';
 import { PolicyModal, type PolicyModalType } from './components/PolicyModal';
 import { HelpGuideModal } from './components/HelpGuideModal';
 import { PublicSite } from './site/PublicSite';
 import { navigatePublic, usePublicRoute } from './site/routes';
+import { applyPageSeo } from './site/seo';
 import type { ToastType } from './components/Toast';
 
+const Login = lazy(() => import('./components/Login').then(module => ({ default: module.Login })));
+const Register = lazy(() => import('./components/Register').then(module => ({ default: module.Register })));
+const PatientDashboard = lazy(() => import('./components/PatientDashboard').then(module => ({ default: module.PatientDashboard })));
+const Profile = lazy(() => import('./components/Profile').then(module => ({ default: module.Profile })));
+const Medications = lazy(() => import('./components/Medications').then(module => ({ default: module.Medications })));
+const Analytics = lazy(() => import('./components/Analytics').then(module => ({ default: module.Analytics })));
+const CalendarView = lazy(() => import('./components/CalendarView').then(module => ({ default: module.CalendarView })));
+const Settings = lazy(() => import('./components/Settings').then(module => ({ default: module.Settings })));
+const AiAssistant = lazy(() => import('./components/AiAssistant').then(module => ({ default: module.AiAssistant })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
+
 export type HealthRecord = VitalsRecord | GlucoseRecord | WeightRecord | ReportRecord;
+
+const ViewLoading: React.FC = () => (
+  <div className="d-flex flex-column align-center justify-center py-5 h-100 text-muted" role="status">
+    <Loader2 size={32} className="animate-spin color-primary mb-3" />
+    <span>Loading view...</span>
+  </div>
+);
 
 export const App: React.FC = () => {
   // Auth state
@@ -40,6 +49,10 @@ export const App: React.FC = () => {
       navigatePublic('/', { replace: true });
     }
   }, [user, isAuthRoute]);
+
+  useEffect(() => {
+    applyPageSeo(effectivePublicRoute);
+  }, [effectivePublicRoute]);
   
   // Navigation & UI state
   const [activeView, setActiveView] = useState<string>('dashboard-view');
@@ -413,19 +426,21 @@ export const App: React.FC = () => {
   if (!user && isAuthRoute) {
     return (
       <div className="app-container justify-center align-center min-h-screen">
-        {authView === 'login' ? (
-          <Login 
-            onLoginSuccess={setUser}
-            showToast={showToast}
-            clearToasts={clearToasts}
-          />
-        ) : (
-          <Register 
-            onRegisterSuccess={setUser}
-            showToast={showToast}
-            clearToasts={clearToasts}
-          />
-        )}
+        <Suspense fallback={<ViewLoading />}>
+          {authView === 'login' ? (
+            <Login
+              onLoginSuccess={setUser}
+              showToast={showToast}
+              clearToasts={clearToasts}
+            />
+          ) : (
+            <Register
+              onRegisterSuccess={setUser}
+              showToast={showToast}
+              clearToasts={clearToasts}
+            />
+          )}
+        </Suspense>
         
         {/* Toast Container */}
         <div className="toast-container">
@@ -459,12 +474,14 @@ export const App: React.FC = () => {
   if (user?.role === 'admin') {
     return (
       <>
-        <AdminDashboard
-          showToast={showToast}
-          theme={theme}
-          setTheme={setTheme}
-          onLogout={handleLogout}
-        />
+        <Suspense fallback={<ViewLoading />}>
+          <AdminDashboard
+            showToast={showToast}
+            theme={theme}
+            setTheme={setTheme}
+            onLogout={handleLogout}
+          />
+        </Suspense>
       </>
     );
   }
@@ -621,7 +638,9 @@ export const App: React.FC = () => {
 
         {/* Dynamic Render of Selected view */}
         <div className="view-content-wrapper">
-          {renderView()}
+          <Suspense fallback={<ViewLoading />}>
+            {renderView()}
+          </Suspense>
         </div>
       </main>
 

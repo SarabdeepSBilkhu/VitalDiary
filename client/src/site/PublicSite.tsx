@@ -305,6 +305,26 @@ const HomePage: React.FC<{ route: PublicRoute; user: User | null }> = ({ route, 
       </section>
 
       <section className="public-section">
+        <div className="public-section-heading">
+          <span className="public-eyebrow">Privacy &amp; responsible AI</span>
+          <h2>Choose what health data to share</h2>
+          <p>AI insights are informational and do not replace advice from a qualified healthcare professional.</p>
+        </div>
+        <div className="public-grid">
+          <FeatureCard
+            icon={<LockKeyhole size={18} className="color-primary" />}
+            title="You choose the health context"
+            text="Select which saved health-record categories to include with each AI message. With none selected, no saved health records are included."
+          />
+          <FeatureCard
+            icon={<ShieldCheck size={18} className="color-success" />}
+            title="Know what is sent"
+            text="Your prompt and relevant conversation context are still sent to the AI service to generate a response."
+          />
+        </div>
+      </section>
+
+      <section className="public-section">
         <div className="panel public-owner-panel">
           <span className="public-eyebrow">Who operates VitalDiary</span>
           <h2>{BUSINESS_INFO.platformName} is independently owned and operated</h2>
@@ -510,6 +530,17 @@ const LegalPage: React.FC<{
   </PublicLayout>
 );
 
+const NotFoundPage: React.FC<{ user: User | null }> = ({ user }) => (
+  <PublicLayout route="not-found" user={user}>
+    <div className="public-container public-legal-page">
+      <span className="public-eyebrow">404</span>
+      <h1>Page not found</h1>
+      <p className="public-lead">That VitalDiary page does not exist or may have moved.</p>
+      <PublicLink href="/" className="btn btn-primary mt-3">Back to home <ArrowRight size={16} /></PublicLink>
+    </div>
+  </PublicLayout>
+);
+
 export const PublicSite: React.FC<{
   route: PublicRoute;
   user: User | null;
@@ -536,6 +567,9 @@ export const PublicSite: React.FC<{
       break;
     case 'contact':
       page = <LegalPage route={route} user={user} eyebrow="Contact" title="Contact Us & Business Info" lead="Reach the VitalDiary team for support, billing, or business inquiries."><ContactContent /></LegalPage>;
+      break;
+    case 'not-found':
+      page = <NotFoundPage user={user} />;
       break;
     default:
       page = <HomePage route={route} user={user} />;
