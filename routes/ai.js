@@ -1,12 +1,76 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { dbQuery } = require('../database');
 const authenticateToken = require('../middleware/auth');
 const { attachSubscription } = require('../middleware/subscription');
 const { searchSimilarLogs } = require('../services/vectorStore');
+const { encrypt, decrypt, isEncrypted } = require('../services/encryption');
 
 router.use(authenticateToken);
 router.use(attachSubscription);
+
+function decryptConversationValue(value) {
+  const plaintext = decrypt(value);
+  if (isEncrypted(value) && plaintext === value) {
+    throw new Error('Unable to decrypt saved AI conversation. Check ENCRYPTION_KEY.');
+  }
+  return plaintext;
+}
+
+function toConversationSummary(row) {
+  return {
+    id: row.id,
+    title: decryptConversationValue(row.title),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+router.get('/conversations', async (req, res) => {
+  try {
+    const rows = await dbQuery.all(
+      'SELECT id, title, created_at, updated_at FROM ai_conversations WHERE user_id = ? ORDER BY updated_at DESC',
+      [req.user.id]
+    );
+    res.json(rows.map(toConversationSummary));
+  } catch (err) {
+    console.error('Error fetching AI conversation history:', err);
+    res.status(500).json({ error: 'Server error retrieving AI conversation history.' });
+  }
+});
+
+router.get('/conversations/:id', async (req, res) => {
+  try {
+    const row = await dbQuery.get(
+      'SELECT id, title, messages, created_at, updated_at FROM ai_conversations WHERE id = ? AND user_id = ?',
+      [req.params.id, req.user.id]
+    );
+    if (!row) return res.status(404).json({ error: 'Conversation not found.' });
+
+    res.json({
+      ...toConversationSummary(row),
+      messages: JSON.parse(decryptConversationValue(row.messages))
+    });
+  } catch (err) {
+    console.error('Error fetching AI conversation:', err);
+    res.status(500).json({ error: 'Server error retrieving AI conversation.' });
+  }
+});
+
+router.delete('/conversations/:id', async (req, res) => {
+  try {
+    const result = await dbQuery.run(
+      'DELETE FROM ai_conversations WHERE id = ? AND user_id = ?',
+      [req.params.id, req.user.id]
+    );
+    if (!result.changes) return res.status(404).json({ error: 'Conversation not found.' });
+    res.json({ message: 'Conversation deleted successfully.' });
+  } catch (err) {
+    console.error('Error deleting AI conversation:', err);
+    res.status(500).json({ error: 'Server error deleting AI conversation.' });
+  }
+});
 
 // Compact, safety-focused system prompt
 const COMPACT_SYSTEM_PROMPT = `You are VitalDiary AI, a concise personal health assistant.
@@ -460,16 +524,41 @@ router.post('/chat', async (req, res) => {
     });
   }
 
-  const { messages } = req.body;
-  if (!messages || !Array.isArray(messages) || messages.length === 0) {
+  const { messages, conversationId } = req.body;
+  if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'Messages array is required.' });
+  }
+  if (messages.length > 200 || messages.some(message =>
+    !message ||
+    (message.role !== 'user' && message.role !== 'assistant') ||
+    typeof message.content !== 'string' ||
+    message.content.length > 20000
+  )) {
+    return res.status(400).json({ error: 'Conversation messages are invalid or exceed the supported limit.' });
+  }
+
+  const normalizedMessages = messages
+    .map(message => ({ role: message.role, content: message.content.trim() }))
+    .filter(message => message.content.length > 0);
+  if (!normalizedMessages.some(message => message.role === 'user')) {
+    return res.status(400).json({ error: 'At least one user message is required.' });
   }
 
   try {
     const userId = req.user.id;
+    if (conversationId !== undefined && typeof conversationId !== 'string') {
+      return res.status(400).json({ error: 'Conversation ID is invalid.' });
+    }
+    if (conversationId) {
+      const existingConversation = await dbQuery.get(
+        'SELECT id FROM ai_conversations WHERE id = ? AND user_id = ?',
+        [conversationId, userId]
+      );
+      if (!existingConversation) return res.status(404).json({ error: 'Conversation not found.' });
+    }
 
     // Identify current user message
-    const lastUserMessage = [...messages].reverse().find(m => m.role === 'user');
+    const lastUserMessage = [...normalizedMessages].reverse().find(m => m.role === 'user');
     const questionText = lastUserMessage?.content || '';
 
     // Step 3: Question routing
@@ -531,7 +620,7 @@ router.post('/chat', async (req, res) => {
     }
 
     // Step 6: Limit conversation history to latest 6 messages
-    const recentMessages = getRecentMessages(messages, 6);
+    const recentMessages = getRecentMessages(normalizedMessages, 6);
 
     // Step 7: Output limits (500 tokens accounts for reasoning tokens + concise response without cutoff)
     const groqPayload = {
@@ -561,11 +650,33 @@ router.post('/chat', async (req, res) => {
     });
 
     const reply = result.data.choices?.[0]?.message;
-    if (!reply) {
+    if (!reply || typeof reply.content !== 'string') {
       return res.status(502).json({ error: 'Invalid response from Groq AI service.' });
     }
 
-    res.json({ reply });
+    const savedMessages = [...normalizedMessages, { role: 'assistant', content: reply.content }];
+    const serializedMessages = encrypt(JSON.stringify(savedMessages));
+    let savedConversationId = conversationId;
+    if (savedConversationId) {
+      await dbQuery.run(
+        'UPDATE ai_conversations SET messages = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?',
+        [serializedMessages, savedConversationId, userId]
+      );
+    } else {
+      savedConversationId = crypto.randomUUID();
+      const firstQuestion = normalizedMessages.find(message => message.role === 'user')?.content || 'New chat';
+      const title = firstQuestion.replace(/\s+/g, ' ').slice(0, 72);
+      await dbQuery.run(
+        'INSERT INTO ai_conversations (id, user_id, title, messages) VALUES (?, ?, ?, ?)',
+        [savedConversationId, userId, encrypt(title), serializedMessages]
+      );
+    }
+
+    const savedConversation = await dbQuery.get(
+      'SELECT id, title, created_at, updated_at FROM ai_conversations WHERE id = ? AND user_id = ?',
+      [savedConversationId, userId]
+    );
+    res.json({ reply, conversation: toConversationSummary(savedConversation) });
   } catch (err) {
     console.error('AI assistant route error:', err);
     res.status(500).json({ error: 'Server error processing your request.' });

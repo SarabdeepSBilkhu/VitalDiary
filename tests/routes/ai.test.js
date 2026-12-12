@@ -232,6 +232,97 @@ describe('VitalDiary AI Optimization', () => {
       infoSpy.mockRestore();
     });
 
+    it('should save conversations privately and allow the owner to reopen and delete them', async () => {
+      const originalFetch = global.fetch;
+      const originalApiKey = process.env.GROQ_API_KEY;
+      process.env.GROQ_API_KEY = 'test-mock-key';
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { role: 'assistant', content: 'Your latest reading is recorded.' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 8, total_tokens: 18 }
+        })
+      }));
+
+      try {
+        const chatRes = await request(app)
+          .post('/api/ai/chat')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            messages: [
+              { role: 'assistant', content: 'Welcome.' },
+              { role: 'user', content: 'Review my blood pressure.' }
+            ]
+          });
+
+        expect(chatRes.statusCode).toBe(200);
+        expect(chatRes.body.conversation.title).toBe('Review my blood pressure.');
+        expect(chatRes.body.conversation.id).toBeTruthy();
+
+        const followupRes = await request(app)
+          .post('/api/ai/chat')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            conversationId: chatRes.body.conversation.id,
+            messages: [
+              { role: 'assistant', content: 'Welcome.' },
+              { role: 'user', content: 'Review my blood pressure.' },
+              { role: 'assistant', content: 'Your latest reading is recorded.' },
+              { role: 'user', content: 'Can you explain that?' }
+            ]
+          });
+        expect(followupRes.statusCode).toBe(200);
+        expect(followupRes.body.conversation.id).toBe(chatRes.body.conversation.id);
+
+        const ownerHistory = await request(app)
+          .get('/api/ai/conversations')
+          .set('Authorization', `Bearer ${token}`);
+        expect(ownerHistory.statusCode).toBe(200);
+        expect(ownerHistory.body).toHaveLength(1);
+        expect(ownerHistory.body[0].id).toBe(chatRes.body.conversation.id);
+
+        const conversation = await request(app)
+          .get(`/api/ai/conversations/${chatRes.body.conversation.id}`)
+          .set('Authorization', `Bearer ${token}`);
+        expect(conversation.statusCode).toBe(200);
+        expect(conversation.body.messages.map(message => message.content)).toEqual([
+          'Welcome.',
+          'Review my blood pressure.',
+          'Your latest reading is recorded.',
+          'Can you explain that?',
+          'Your latest reading is recorded.'
+        ]);
+
+        const otherUser = await request(app)
+          .post('/api/auth/register')
+          .send({ email: `ai-other-${Date.now()}@example.com`, password: 'password123' });
+        const privateConversation = await request(app)
+          .get(`/api/ai/conversations/${chatRes.body.conversation.id}`)
+          .set('Authorization', `Bearer ${otherUser.body.token}`);
+        expect(privateConversation.statusCode).toBe(404);
+
+        const privateDelete = await request(app)
+          .delete(`/api/ai/conversations/${chatRes.body.conversation.id}`)
+          .set('Authorization', `Bearer ${otherUser.body.token}`);
+        expect(privateDelete.statusCode).toBe(404);
+
+        const deleted = await request(app)
+          .delete(`/api/ai/conversations/${chatRes.body.conversation.id}`)
+          .set('Authorization', `Bearer ${token}`);
+        expect(deleted.statusCode).toBe(200);
+
+        const emptyHistory = await request(app)
+          .get('/api/ai/conversations')
+          .set('Authorization', `Bearer ${token}`);
+        expect(emptyHistory.body).toHaveLength(0);
+      } finally {
+        global.fetch = originalFetch;
+        if (originalApiKey === undefined) delete process.env.GROQ_API_KEY;
+        else process.env.GROQ_API_KEY = originalApiKey;
+      }
+    });
+
     it('should return 429 when Groq rate limit is reached', async () => {
       process.env.GROQ_API_KEY = 'test-mock-key';
 

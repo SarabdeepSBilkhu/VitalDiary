@@ -96,10 +96,10 @@ export const App: React.FC = () => {
   }, [theme]);
 
   // Toast display trigger
-  const showToast = (message: string, type: 'success' | 'danger' | 'warning' | 'info' = 'info') => {
+  const showToast = useCallback((message: string, type: 'success' | 'danger' | 'warning' | 'info' = 'info') => {
     const id = Date.now().toString() + Math.random().toString();
     setToasts(prev => [...prev, { id, message, type }]);
-  };
+  }, []);
 
   const removeToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));

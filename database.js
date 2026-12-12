@@ -267,6 +267,19 @@ async function initDatabase(retries = 15, delay = 4000) {
         )
       `);
 
+      // 10. Encrypted AI conversation history
+      await dbQuery.run(`
+        CREATE TABLE IF NOT EXISTS ai_conversations (
+          id TEXT PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          messages TEXT NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+      `);
+
       // Clean up deprecated caregiver_links table if it exists
       await dbQuery.run(`DROP TABLE IF EXISTS caregiver_links`);
 
@@ -278,6 +291,7 @@ async function initDatabase(retries = 15, delay = 4000) {
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_medications_user_name ON medications(user_id, name)`);
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_audit_log_user ON audit_log(user_id, timestamp DESC)`);
       await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_auth_otps_email ON auth_otps(email, used, expires_at)`);
+      await dbQuery.run(`CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated ON ai_conversations(user_id, updated_at DESC)`);
 
       console.log('Database schemas successfully verified/created.');
       isDbReady = true;

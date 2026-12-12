@@ -68,6 +68,17 @@ export interface ReportRecord {
   notes: string;
 }
 
+export interface AiConversationSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiConversation extends AiConversationSummary {
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+}
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -347,8 +358,23 @@ export const api = {
   },
 
   // AI Assistant
-  async sendAiMessage(messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>): Promise<{ reply: { role: string; content: string } }> {
-    return await request('/api/ai/chat', 'POST', { messages });
+  async getAiConversations(): Promise<AiConversationSummary[]> {
+    return await request('/api/ai/conversations', 'GET');
+  },
+
+  async getAiConversation(id: string): Promise<AiConversation> {
+    return await request(`/api/ai/conversations/${encodeURIComponent(id)}`, 'GET');
+  },
+
+  async deleteAiConversation(id: string): Promise<{ message: string }> {
+    return await request(`/api/ai/conversations/${encodeURIComponent(id)}`, 'DELETE');
+  },
+
+  async sendAiMessage(
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>,
+    conversationId?: string
+  ): Promise<{ reply: { role: string; content: string }; conversation: AiConversationSummary }> {
+    return await request('/api/ai/chat', 'POST', { messages, conversationId });
   },
 
   // Admin
