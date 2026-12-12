@@ -586,7 +586,7 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Page Area */}
-      <main className="app-content">
+      <main className={`app-content ${activeView === 'ai-assistant-view' ? 'app-content-ai' : ''}`}>
         {/* Dynamic header title */}
         <header className="content-header">
           <div className="header-titles">
