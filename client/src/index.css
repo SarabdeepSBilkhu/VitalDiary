@@ -9,6 +9,9 @@
 
 :root {
   --font-family: 'Outfit', sans-serif;
+  --card-bg: var(--bg-surface);
+  --border: var(--border-color);
+  --surface: var(--bg-surface-elevated);
 
   /* Brand Colors */
   --color-primary: #99daff;
@@ -4637,5 +4640,248 @@ textarea {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Minimal professional presentation */
+:root {
+  --border-radius-lg: 14px;
+  --border-radius-md: 10px;
+  --border-radius-sm: 7px;
+  --sidebar-width: 232px;
+  --shadow-sm: 0 1px 2px var(--shadow-color);
+  --shadow-md: 0 8px 20px var(--shadow-color);
+  --shadow-lg: 0 16px 40px var(--shadow-color);
+}
+
+.sidebar {
+  box-shadow: none;
+  padding: 1.25rem 0.85rem;
+}
+
+.logo-area {
+  margin-bottom: 1.5rem;
+}
+
+.logo-icon {
+  border-radius: 9px;
+  box-shadow: none;
+}
+
+.nav-item {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.nav-item.active {
+  box-shadow: none;
+  border-left: 2px solid var(--color-primary);
+}
+
+.app-content {
+  padding: 1.25rem clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.content-header {
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.9rem;
+}
+
+.content-header h1 {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
+}
+
+.header-titles p {
+  margin-top: 0.15rem;
+}
+
+.stats-grid,
+.dashboard-grid {
+  gap: 1rem;
+}
+
+.stats-grid {
+  margin-bottom: 1.25rem;
+}
+
+.metric-card,
+.panel,
+.public-card,
+.public-plan-card,
+.public-owner-panel,
+.public-policy-panel,
+.public-order-summary,
+.card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.metric-card {
+  padding: 1rem;
+}
+
+.metric-card:hover,
+.public-card:hover,
+.public-plan-card:hover,
+.panel:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.panel {
+  padding: 1.1rem;
+}
+
+.btn,
+.header-actions .btn {
+  min-height: 40px;
+  box-shadow: none;
+}
+
+.btn-primary,
+.btn-danger {
+  box-shadow: none;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-danger:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+.panel-header {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.table-responsive {
+  box-shadow: none;
+}
+
+.table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.public-header-inner {
+  max-width: 1120px;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.public-container,
+.public-home {
+  max-width: 1120px;
+}
+
+.public-hero-grid {
+  min-height: 520px;
+  gap: 2.5rem;
+  padding: 2.5rem 0 3.25rem;
+}
+
+.public-hero-grid::before {
+  display: none;
+}
+
+.public-hero-copy h1 {
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  letter-spacing: -3px;
+  line-height: 1;
+}
+
+.public-hero-copy > p {
+  line-height: 1.65;
+}
+
+.public-dashboard-preview {
+  min-height: 400px;
+}
+
+.preview-orb {
+  display: none;
+}
+
+.preview-window {
+  height: 350px;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px var(--shadow-color);
+  transform: none;
+}
+
+.public-feature-section {
+  padding-top: 1.5rem;
+}
+
+.public-feature-section .public-card {
+  min-height: 145px;
+  box-shadow: none;
+}
+
+.public-feature-section .public-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.public-section {
+  margin-top: 2.5rem;
+}
+
+.public-card,
+.public-plan-card,
+.public-owner-panel,
+.public-policy-panel,
+.public-order-summary {
+  box-shadow: none;
+}
+
+.public-plan-card.featured {
+  box-shadow: none;
+}
+
+.public-footer {
+  margin-top: 2.5rem;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 0px;
+  }
+
+  .app-content {
+    padding: 1rem 1rem calc(4.75rem + env(safe-area-inset-bottom));
+  }
+
+  .content-header {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    flex-shrink: 0;
+  }
+
+  .header-actions .help-guide-trigger span {
+    display: none;
+  }
+
+  .public-hero-grid {
+    min-height: 0;
+    gap: 1.25rem;
+  }
+
+  .public-hero-copy h1 {
+    font-size: clamp(2.25rem, 12vw, 3.25rem);
+    letter-spacing: -2px;
+  }
+
+  .public-dashboard-preview {
+    min-height: 350px;
+  }
+
+  .preview-window {
+    height: 320px;
   }
 }

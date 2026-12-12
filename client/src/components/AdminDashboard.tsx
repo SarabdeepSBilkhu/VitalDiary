@@ -710,6 +710,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               key={item.id}
               className={`nav-item ${activeView === item.id ? 'active' : ''}`}
               onClick={() => { setActiveView(item.id as any); setSelectedPatient(null); }}
+              aria-current={activeView === item.id ? 'page' : undefined}
             >
               {item.icon}
               <span>{item.label}</span>
@@ -796,6 +797,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {activeView === 'patient-detail' && renderPatientDetail()}
         </div>
       </main>
+
+      <nav className="mobile-nav-bar" aria-label="Admin navigation">
+        {navItems.map(item => (
+          <button
+            key={item.id}
+            className={`mobile-nav-item ${activeView === item.id ? 'active' : ''}`}
+            onClick={() => { setActiveView(item.id as any); setSelectedPatient(null); }}
+            aria-current={activeView === item.id ? 'page' : undefined}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 };
