@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { 
   LayoutDashboard, LineChart as ChartIcon, Calendar, Settings as SettingsIcon, 
-  HeartPulse, PlusCircle, LogOut, Sun, Moon, Sparkles, Loader2, UserCircle2, Pill
+  HeartPulse, PlusCircle, LogOut, Sun, Moon, Sparkles, Loader2, UserCircle2, Pill, CircleHelp
 } from 'lucide-react';
 import { api, getCurrentUser, removeToken } from './utils/api';
 import type { VitalsRecord, GlucoseRecord } from './utils/evaluators';
@@ -20,6 +20,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { Toast } from './components/Toast';
 import { UpgradeModal } from './components/UpgradeModal';
 import { PolicyModal, type PolicyModalType } from './components/PolicyModal';
+import { HelpGuideModal } from './components/HelpGuideModal';
 import { PublicSite } from './site/PublicSite';
 import { navigatePublic, usePublicRoute } from './site/routes';
 import type { ToastType } from './components/Toast';
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
   // Navigation & UI state
   const [activeView, setActiveView] = useState<string>('dashboard-view');
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [isHelpGuideOpen, setIsHelpGuideOpen] = useState(false);
   const [upgradeTrigger, setUpgradeTrigger] = useState<string>('');
   const [policyModal, setPolicyModal] = useState<PolicyModalType>(null);
   const isPremium = user?.tier === 'premium';
@@ -584,6 +586,15 @@ export const App: React.FC = () => {
           </div>
           
           <div className="header-actions">
+            <button
+              className="btn btn-outline help-guide-trigger"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setIsHelpGuideOpen(true)}
+            >
+              <CircleHelp size={18} />
+              <span>Help guide</span>
+            </button>
             <button className="btn btn-primary" id="btn-add-reading" onClick={() => handleOpenLogModal()}>
               <PlusCircle size={18} />
               <span>Add Reading</span>
@@ -675,6 +686,13 @@ export const App: React.FC = () => {
       />
 
       <PolicyModal type={policyModal} onClose={() => setPolicyModal(null)} />
+
+      {isHelpGuideOpen && (
+        <HelpGuideModal
+          onClose={() => setIsHelpGuideOpen(false)}
+          onNavigate={setActiveView}
+        />
+      )}
 
       <LogModal 
         isOpen={modalOpen}
