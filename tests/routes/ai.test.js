@@ -3,11 +3,33 @@ const app = require('../../server');
 const {
   getQuestionCategories,
   getRecentMessages,
+  getMaxResponseTokens,
   buildHealthContext,
   COMPACT_SYSTEM_PROMPT
 } = require('../../routes/ai');
 
 describe('VitalDiary AI Optimization', () => {
+  describe('AI response token limits', () => {
+    it('provides room for complete responses while safely bounding configuration', () => {
+      const originalMaxTokens = process.env.GROQ_MAX_TOKENS;
+      try {
+        delete process.env.GROQ_MAX_TOKENS;
+        expect(getMaxResponseTokens(false)).toBe(1600);
+        expect(getMaxResponseTokens(true)).toBe(2400);
+
+        process.env.GROQ_MAX_TOKENS = '500';
+        expect(getMaxResponseTokens(false)).toBe(1200);
+        process.env.GROQ_MAX_TOKENS = '2800';
+        expect(getMaxResponseTokens(false)).toBe(2800);
+        process.env.GROQ_MAX_TOKENS = '9000';
+        expect(getMaxResponseTokens(true)).toBe(4096);
+      } finally {
+        if (originalMaxTokens === undefined) delete process.env.GROQ_MAX_TOKENS;
+        else process.env.GROQ_MAX_TOKENS = originalMaxTokens;
+      }
+    });
+  });
+
   describe('Question Categorization & Routing (Step 3)', () => {
     it('should categorize blood pressure questions correctly', () => {
       expect(getQuestionCategories('What is my average blood pressure?')).toContain('bp');
@@ -216,7 +238,7 @@ describe('VitalDiary AI Optimization', () => {
 
       // Verify payload parameters
       expect(interceptedPayload.model).toEqual('openai/gpt-oss-120b');
-      expect(interceptedPayload.max_tokens).toEqual(450);
+      expect(interceptedPayload.max_tokens).toEqual(getMaxResponseTokens(false));
       expect(interceptedPayload.temperature).toEqual(0.3);
 
       // Verify token usage logging

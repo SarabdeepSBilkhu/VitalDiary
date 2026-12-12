@@ -7,6 +7,16 @@ const { attachSubscription } = require('../middleware/subscription');
 const { searchSimilarLogs } = require('../services/vectorStore');
 const { encrypt, decrypt, isEncrypted } = require('../services/encryption');
 
+function getMaxResponseTokens(isPremium) {
+  const minimumTokens = 1200;
+  const defaultTokens = isPremium ? 2400 : 1600;
+  const configuredTokens = Number.parseInt(process.env.GROQ_MAX_TOKENS, 10);
+  const requestedTokens = Number.isFinite(configuredTokens) && configuredTokens > 0
+    ? configuredTokens
+    : defaultTokens;
+  return Math.min(Math.max(requestedTokens, minimumTokens), 4096);
+}
+
 router.use(authenticateToken);
 router.use(attachSubscription);
 
@@ -622,7 +632,7 @@ router.post('/chat', async (req, res) => {
     // Step 6: Limit conversation history to latest 6 messages
     const recentMessages = getRecentMessages(normalizedMessages, 6);
 
-    // Step 7: Output limits (500 tokens accounts for reasoning tokens + concise response without cutoff)
+    // Reserve enough completion tokens for reasoning and full multi-finding summaries.
     const groqPayload = {
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
       messages: [
@@ -630,9 +640,7 @@ router.post('/chat', async (req, res) => {
         ...recentMessages
       ],
       temperature: 0.3,
-      max_tokens: isPremium 
-        ? (parseInt(process.env.GROQ_MAX_TOKENS, 10) || 800)
-        : Math.min(parseInt(process.env.GROQ_MAX_TOKENS, 10) || 500, 450)
+      max_tokens: getMaxResponseTokens(isPremium)
     };
 
     // Step 9: Call Groq with retry and error distinction
@@ -686,6 +694,7 @@ router.post('/chat', async (req, res) => {
 module.exports = router;
 module.exports.getQuestionCategories = getQuestionCategories;
 module.exports.getRecentMessages = getRecentMessages;
+module.exports.getMaxResponseTokens = getMaxResponseTokens;
 module.exports.buildHealthContext = buildHealthContext;
 module.exports.fetchRelevantHealthData = fetchRelevantHealthData;
 module.exports.COMPACT_SYSTEM_PROMPT = COMPACT_SYSTEM_PROMPT;
