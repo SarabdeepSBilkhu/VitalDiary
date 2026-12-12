@@ -3405,6 +3405,10 @@ select.form-control {
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
+.public-plan-card > .btn {
+  margin-top: auto;
+}
+
 .public-plan-badge {
   position: absolute;
   top: -11px;
