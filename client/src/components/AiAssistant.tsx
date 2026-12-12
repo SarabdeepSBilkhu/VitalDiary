@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Send, Bot, User, AlertTriangle, HelpCircle, Plus, MessageSquare, Trash2, Loader2, Database, ArrowLeft
+  Send, Bot, User, AlertTriangle, HelpCircle, Plus, MessageSquare, Trash2, Loader2, Database, X
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -48,6 +48,9 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   const [apiKeyError, setApiKeyError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const mobileHistoryToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileHistoryCloseRef = useRef<HTMLButtonElement>(null);
+  const hasOpenedMobileHistory = useRef(false);
 
   const suggestionPrompts = [
     'Analyze my blood pressure trend',
@@ -79,6 +82,16 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (mobileHistoryOpen) {
+      hasOpenedMobileHistory.current = true;
+      mobileHistoryCloseRef.current?.focus();
+    } else if (hasOpenedMobileHistory.current) {
+      hasOpenedMobileHistory.current = false;
+      mobileHistoryToggleRef.current?.focus();
+    }
+  }, [mobileHistoryOpen]);
 
   const handleNewChat = () => {
     if (loading || openingConversation) return;
@@ -176,17 +189,35 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
 
   return (
     <div className={`ai-assistant-layout ${mobileHistoryOpen ? 'mobile-history-open' : ''}`}>
-      <aside id="ai-chat-history" className="ai-history-sidebar" aria-label="Chat history">
+      {mobileHistoryOpen && (
+        <button
+          type="button"
+          className="ai-history-backdrop"
+          aria-label="Close chat history"
+          onClick={() => setMobileHistoryOpen(false)}
+        />
+      )}
+      <aside
+        id="ai-chat-history"
+        className="ai-history-sidebar"
+        aria-label="Chat history"
+        role={mobileHistoryOpen ? 'dialog' : undefined}
+        aria-modal={mobileHistoryOpen || undefined}
+        onKeyDown={event => {
+          if (event.key === 'Escape') setMobileHistoryOpen(false);
+        }}
+      >
         <div className="ai-history-header">
           <div className="ai-history-heading">
             <span>Recent chats</span>
             <button
+              ref={mobileHistoryCloseRef}
               type="button"
               className="ai-history-back"
+              aria-label="Close chat history"
               onClick={() => setMobileHistoryOpen(false)}
             >
-              <ArrowLeft size={16} />
-              <span>Back to chat</span>
+              <X size={17} />
             </button>
           </div>
           <button
@@ -238,7 +269,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
         </div>
       </aside>
 
-      <div className="ai-assistant-container">
+      <div
+        className="ai-assistant-container"
+        aria-hidden={mobileHistoryOpen || undefined}
+        inert={mobileHistoryOpen}
+      >
         <div className="ai-chat-header">
           <div className="d-flex align-center gap-2">
             <div className="ai-avatar bot">
@@ -250,6 +285,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({ showToast }) => {
             </div>
           </div>
           <button
+            ref={mobileHistoryToggleRef}
             type="button"
             className="ai-mobile-history-toggle"
             onClick={() => setMobileHistoryOpen(true)}
