@@ -1,16 +1,44 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api } from '../utils/api';
+import type { User } from '../utils/api';
 
 declare global {
   interface Window {
-    google?: any;
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (options: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+          }) => void;
+          renderButton: (
+            container: HTMLElement,
+            options: {
+              theme: 'outline';
+              size: 'large';
+              width: number;
+              text: 'signin_with' | 'signup_with';
+              shape: 'rectangular';
+              logo_alignment: 'center';
+            }
+          ) => void;
+        };
+      };
+    };
   }
 }
 
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+let initializedGoogleClientId: string | null = null;
+let activeGoogleCredentialHandler: ((response: GoogleCredentialResponse) => void) | null = null;
+
 interface GoogleSignInButtonProps {
   mode?: 'signin' | 'signup';
-  onSuccess: (user: any, isNewUser?: boolean) => void;
+  onSuccess: (user: User, isNewUser?: boolean) => void;
   showToast: (msg: string, type?: 'success' | 'danger' | 'warning' | 'info') => void;
 }
 
@@ -23,6 +51,13 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   const [clientId, setClientId] = useState<string | null>(null);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const onSuccessRef = useRef(onSuccess);
+  const showToastRef = useRef(showToast);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    showToastRef.current = showToast;
+  }, [onSuccess, showToast]);
 
   useEffect(() => {
     let mounted = true;
@@ -41,56 +76,89 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   useEffect(() => {
     if (!clientId || !buttonContainerRef.current) return;
 
-    const initGoogle = () => {
-      if (!window.google?.accounts?.id || !buttonContainerRef.current) return;
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        callback: async (response: { credential?: string }) => {
-          if (!response?.credential) {
-            showToast('Google Sign-In did not return a credential.', 'danger');
-            return;
-          }
-          setLoading(true);
-          try {
-            const res = await api.googleAuth(response.credential);
-            onSuccess(res.user, res.isNewUser);
-          } catch (err: any) {
-            showToast(err?.message || 'Google Sign-In failed.', 'danger');
-          } finally {
-            setLoading(false);
-          }
-        }
-      });
+    let mounted = true;
+    let renderedWidth = 0;
+    let injectedScript: HTMLScriptElement | null = null;
 
-      buttonContainerRef.current.innerHTML = '';
-      window.google.accounts.id.renderButton(buttonContainerRef.current, {
+    const handleCredential = async (response: GoogleCredentialResponse) => {
+      if (!response?.credential) {
+        showToastRef.current('Google Sign-In did not return a credential.', 'danger');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await api.googleAuth(response.credential);
+        if (mounted) onSuccessRef.current(res.user, res.isNewUser);
+      } catch (err) {
+        if (mounted) {
+          showToastRef.current(err instanceof Error ? err.message : 'Google Sign-In failed.', 'danger');
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    activeGoogleCredentialHandler = handleCredential;
+
+    const renderGoogleButton = () => {
+      const googleId = window.google?.accounts?.id;
+      const container = buttonContainerRef.current;
+      if (!mounted || !googleId || !container) return;
+
+      if (initializedGoogleClientId !== clientId) {
+        googleId.initialize({
+          client_id: clientId,
+          callback: (response) => {
+            void activeGoogleCredentialHandler?.(response);
+          }
+        });
+        initializedGoogleClientId = clientId;
+      }
+
+      const width = Math.max(200, Math.min(400, Math.floor(container.getBoundingClientRect().width)));
+      if (width === renderedWidth && container.firstElementChild) return;
+
+      container.replaceChildren();
+      googleId.renderButton(container, {
         theme: 'outline',
         size: 'large',
-        width: '100%',
+        width,
         text: mode === 'signup' ? 'signup_with' : 'signin_with',
         shape: 'rectangular',
         logo_alignment: 'center'
       });
+      renderedWidth = width;
     };
 
-    if (window.google?.accounts?.id) {
-      initGoogle();
-      return;
-    }
-
-    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
     if (existingScript) {
-      existingScript.addEventListener('load', initGoogle);
-      return () => existingScript.removeEventListener('load', initGoogle);
+      existingScript.addEventListener('load', renderGoogleButton);
+      renderGoogleButton();
+    } else if (window.google?.accounts?.id) {
+      renderGoogleButton();
+    } else {
+      injectedScript = document.createElement('script');
+      injectedScript.src = 'https://accounts.google.com/gsi/client';
+      injectedScript.async = true;
+      injectedScript.defer = true;
+      injectedScript.addEventListener('load', renderGoogleButton);
+      document.body.appendChild(injectedScript);
     }
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogle;
-    document.body.appendChild(script);
-  }, [clientId, mode, onSuccess, showToast]);
+    window.addEventListener('resize', renderGoogleButton);
+    return () => {
+      mounted = false;
+      window.removeEventListener('resize', renderGoogleButton);
+      existingScript?.removeEventListener('load', renderGoogleButton);
+      injectedScript?.removeEventListener('load', renderGoogleButton);
+      if (activeGoogleCredentialHandler === handleCredential) {
+        activeGoogleCredentialHandler = null;
+      }
+    };
+  }, [clientId, mode]);
 
   if (!configLoaded) {
     return null;
@@ -114,7 +182,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       ) : clientId ? (
         <div
           ref={buttonContainerRef}
-          style={{ display: 'flex', justifyContent: 'center', minHeight: '42px' }}
+          style={{ display: 'flex', justifyContent: 'center', minHeight: '42px', width: '100%' }}
         />
       ) : (
         <button

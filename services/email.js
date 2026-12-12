@@ -38,9 +38,22 @@ function getTransporter() {
 /**
  * Builds branded HTML and plain-text templates for VitalDiary login OTP emails.
  */
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
 function buildOtpEmailTemplate(toEmail, otpCode) {
   const year = new Date().getFullYear();
   const appUrl = (process.env.PUBLIC_APP_URL || 'https://vitaldiary.app').replace(/\/$/, '');
+  const safeEmail = escapeHtml(toEmail);
+  const safeOtpCode = escapeHtml(otpCode);
+  const safeAppUrl = escapeHtml(appUrl);
 
   const text = [
     'VitalDiary — Login Verification',
@@ -67,54 +80,60 @@ function buildOtpEmailTemplate(toEmail, otpCode) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VitalDiary Verification Code</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#050505;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;font-size:1px;color:#050505;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+    Your VitalDiary sign-in code expires in 10 minutes.
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#050505;padding:36px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(15,23,42,0.08);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:540px;background-color:#121212;border-radius:18px;overflow:hidden;border:1px solid #292929;">
           
           <!-- Branded Header -->
           <tr>
-            <td style="background:linear-gradient(135deg,#090d16 0%,#111827 100%);padding:28px 32px;text-align:center;border-bottom:3px solid #00a2ff;">
+            <td style="background-color:#0b0d10;background-image:linear-gradient(135deg,#090909 0%,#171b20 100%);padding:28px 24px 24px;text-align:center;border-bottom:2px solid #99daff;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
                 <tr>
                   <td style="vertical-align:middle;padding-right:10px;">
-                    <img src="${appUrl}/logoEmail.png" alt="VitalDiary" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:10px;border:0;outline:none;text-decoration:none;" />
+                    <img src="${safeAppUrl}/logoEmail.png" alt="VitalDiary" width="38" height="38" style="display:block;width:38px;height:38px;border-radius:11px;border:0;outline:none;text-decoration:none;" />
                   </td>
                   <td style="vertical-align:middle;text-align:left;">
                     <span style="font-size:24px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Vital<span style="color:#99daff;">Diary</span></span>
                   </td>
                 </tr>
               </table>
-              <p style="margin:8px 0 0;font-size:12px;color:#94a3b8;letter-spacing:0.03em;">
-                Personal Health Intelligence &amp; Clinical Tracking
+              <p style="margin:9px 0 0;font-size:12px;color:#a6adb7;letter-spacing:0.02em;">
+                Digital health diary &amp; wellness platform
               </p>
             </td>
           </tr>
 
           <!-- Main Body -->
           <tr>
-            <td style="padding:32px 32px 24px;">
-              <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;color:#0f172a;">
-                Verify your sign-in
+            <td style="padding:30px 30px 28px;">
+              <div style="display:inline-block;margin:0 0 12px;padding:5px 9px;border:1px solid #28485a;border-radius:999px;background-color:#15212a;color:#99daff;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">
+                Secure sign-in
+              </div>
+              <h1 style="margin:0 0 10px;font-size:23px;line-height:1.3;font-weight:700;color:#ffffff;">
+                Your verification code
               </h1>
-              <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">
-                We received a login request for <strong style="color:#0f172a;">${toEmail}</strong>. Enter the 6-digit verification code below to access your health diary:
+              <p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#b4b4b4;">
+                We received a sign-in request for <strong style="color:#ffffff;">${safeEmail}</strong>. Enter this one-time code to continue:
               </p>
 
               <!-- OTP Code Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 22px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
                 <tr>
-                  <td align="center" style="background-color:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:12px;padding:20px 16px;">
-                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#0284c7;margin-bottom:8px;">
-                      Verification Code
-                    </div>
-                    <div style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#0f172a;line-height:1.2;padding-left:10px;">
-                      ${otpCode}
-                    </div>
-                    <div style="margin-top:10px;font-size:12px;color:#0369a1;font-weight:500;">
-                      Valid for 10 minutes
-                    </div>
+                  <td align="center" style="background-color:#0b0d10;border:1px solid #294c5e;border-radius:14px;padding:22px 14px;">
+                    <p style="margin:0 0 9px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#a6adb7;">
+                      One-time passcode
+                    </p>
+                    <p style="margin:0;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:8px;color:#99daff;line-height:1.25;padding-left:8px;">
+                      ${safeOtpCode}
+                    </p>
+                    <p style="margin:10px 0 0;font-size:12px;color:#b4b4b4;">
+                      Expires in <strong style="color:#ffffff;">10 minutes</strong>
+                    </p>
                   </td>
                 </tr>
               </table>
@@ -122,9 +141,9 @@ function buildOtpEmailTemplate(toEmail, otpCode) {
               <!-- Security Notice -->
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td style="background-color:#f8fafc;border-left:3px solid #00a2ff;border-radius:6px;padding:12px 14px;">
-                    <p style="margin:0;font-size:12px;line-height:1.55;color:#475569;">
-                      <strong style="color:#0f172a;">Security tip:</strong> Never share this code with anyone — VitalDiary will never ask for it by phone, chat, or email. If you didn't try to sign in, you can safely ignore this message.
+                  <td style="background-color:#1a1a1a;border-left:3px solid #99daff;border-radius:8px;padding:13px 15px;">
+                    <p style="margin:0;font-size:12px;line-height:1.65;color:#b4b4b4;">
+                      <strong style="color:#ffffff;">Keep your account safe.</strong> Never share this code with anyone. VitalDiary will never ask for it by phone, chat, or email. If you didn't try to sign in, you can safely ignore this message.
                     </p>
                   </td>
                 </tr>
@@ -134,12 +153,12 @@ function buildOtpEmailTemplate(toEmail, otpCode) {
 
           <!-- Footer -->
           <tr>
-            <td style="background-color:#f8fafc;padding:18px 32px;border-top:1px solid #e2e8f0;text-align:center;">
-              <p style="margin:0 0 6px;font-size:12px;color:#64748b;">
-                Sent by <strong style="color:#334155;">VitalDiary Security</strong> •
-                <a href="${appUrl}" style="color:#0284c7;text-decoration:none;">vitaldiary.app</a>
+            <td style="background-color:#0b0d10;padding:18px 24px;border-top:1px solid #292929;text-align:center;">
+              <p style="margin:0 0 7px;font-size:12px;color:#8a8f98;">
+                Sent by <strong style="color:#d6d9de;">VitalDiary Security</strong> ·
+                <a href="${safeAppUrl}" style="color:#99daff;text-decoration:none;">vitaldiary.app</a>
               </p>
-              <p style="margin:0;font-size:11px;color:#94a3b8;">
+              <p style="margin:0;font-size:11px;color:#717780;">
                 &copy; ${year} VitalDiary. All rights reserved.
               </p>
             </td>

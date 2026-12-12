@@ -21,7 +21,7 @@ import { Toast } from './components/Toast';
 import { UpgradeModal } from './components/UpgradeModal';
 import { PolicyModal, type PolicyModalType } from './components/PolicyModal';
 import { PublicSite } from './site/PublicSite';
-import { usePublicRoute } from './site/routes';
+import { navigatePublic, usePublicRoute } from './site/routes';
 import type { ToastType } from './components/Toast';
 
 export type HealthRecord = VitalsRecord | GlucoseRecord | WeightRecord | ReportRecord;
@@ -33,6 +33,12 @@ export const App: React.FC = () => {
   const isAuthRoute = publicRoute === 'login' || publicRoute === 'register';
   const authView = publicRoute === 'register' ? 'register' : 'login';
   const effectivePublicRoute = user && isAuthRoute ? 'home' : publicRoute;
+
+  useEffect(() => {
+    if (user && isAuthRoute) {
+      navigatePublic('/', { replace: true });
+    }
+  }, [user, isAuthRoute]);
   
   // Navigation & UI state
   const [activeView, setActiveView] = useState<string>('dashboard-view');

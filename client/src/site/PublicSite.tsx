@@ -1,17 +1,22 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
   Calendar,
+  CheckCircle2,
   CreditCard,
   FileText,
   HeartPulse,
   LineChart as ChartIcon,
   Loader2,
+  LockKeyhole,
+  Menu,
   Pill,
   PlusCircle,
   ShieldCheck,
   Sparkles,
-  UserCircle2
+  UserCircle2,
+  X
 } from 'lucide-react';
 import type { User } from '../utils/api';
 import { BUSINESS_INFO, OWNERSHIP_STATEMENT, PUBLIC_PLANS } from './business';
@@ -25,6 +30,7 @@ import {
 import { redirectToPayUCheckout } from '../utils/payu';
 import { openRazorpayCheckout } from '../utils/razorpay';
 import type { PublicRoute } from './routes';
+import { PublicLink } from './PublicLink';
 
 const NAV_LINKS: Array<{ href: string; label: string; route: PublicRoute }> = [
   { href: '/', label: 'Home', route: 'home' },
@@ -43,37 +49,66 @@ interface PublicLayoutProps {
 }
 
 const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
   const isActive = (linkRoute: PublicRoute) =>
     route === linkRoute || (linkRoute === 'pricing' && route === 'checkout');
+  const closeMobileMenu = () => setMobileMenuOpen(false);
+  const handleMobileMenuKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape') {
+      closeMobileMenu();
+      mobileMenuToggleRef.current?.focus();
+    }
+  };
 
   return (
     <div className="public-site">
       <header className="public-header">
-        <div className="public-header-inner">
-          <a href="/" className="public-logo" aria-label="VitalDiary home">
+        <div className={`public-header-inner ${mobileMenuOpen ? 'menu-open' : ''}`}>
+          <PublicLink href="/" className="public-logo" aria-label="VitalDiary home">
             <img src="/logo.png" alt="VitalDiary logo" className="public-logo-img" />
             <span className="public-logo-text">Vital<span>Diary</span></span>
-          </a>
+          </PublicLink>
 
-          <nav className="public-nav" aria-label="Public navigation">
+          <button
+            ref={mobileMenuToggleRef}
+            type="button"
+            className="public-menu-toggle"
+            aria-controls="public-navigation"
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            onKeyDown={handleMobileMenuKeyDown}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            <span>{mobileMenuOpen ? 'Close' : 'Menu'}</span>
+          </button>
+
+          <nav
+            id="public-navigation"
+            className={`public-nav ${mobileMenuOpen ? 'open' : ''}`}
+            aria-label="Public navigation"
+            onKeyDown={handleMobileMenuKeyDown}
+          >
             {NAV_LINKS.map((link) => (
-              <a
+              <PublicLink
                 key={link.href}
                 href={link.href}
                 className={isActive(link.route) ? 'active' : ''}
+                onClick={closeMobileMenu}
               >
                 {link.label}
-              </a>
+              </PublicLink>
             ))}
           </nav>
 
           <div className="public-header-actions">
             {user ? (
-              <a href="/" className="btn btn-primary btn-sm">Open app</a>
+              <PublicLink href="/" className="btn btn-primary btn-sm" onClick={closeMobileMenu}>Open app</PublicLink>
             ) : (
               <>
-                <a href="/login" className="btn btn-ghost btn-sm"><UserCircle2 size={16} /> Sign in</a>
-                <a href="/register" className="btn btn-primary btn-sm"><PlusCircle size={16} /> Create account</a>
+                <PublicLink href="/login" className="btn btn-ghost btn-sm" onClick={closeMobileMenu}><UserCircle2 size={16} /> Sign in</PublicLink>
+                <PublicLink href="/register" className="btn btn-primary btn-sm" onClick={closeMobileMenu}><PlusCircle size={16} /> Create account</PublicLink>
               </>
             )}
           </div>
@@ -86,19 +121,19 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
         <div className="public-footer-inner">
           <div>
             <h4>Product</h4>
-            <a href="/pricing">Pricing</a>
-            <a href="/checkout">Checkout</a>
-            <a href="/">Home</a>
+            <PublicLink href="/pricing">Pricing</PublicLink>
+            <PublicLink href="/checkout">Checkout</PublicLink>
+            <PublicLink href="/">Home</PublicLink>
           </div>
           <div>
             <h4>Policies</h4>
-            <a href="/terms">Terms of Service</a>
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/refund">Refund Policy</a>
+            <PublicLink href="/terms">Terms of Service</PublicLink>
+            <PublicLink href="/privacy">Privacy Policy</PublicLink>
+            <PublicLink href="/refund">Refund Policy</PublicLink>
           </div>
           <div>
             <h4>Contact</h4>
-            <a href="/contact">Contact Us</a>
+            <PublicLink href="/contact">Contact Us</PublicLink>
             <a href={`mailto:${BUSINESS_INFO.email}`}>{BUSINESS_INFO.email}</a>
             <span>{BUSINESS_INFO.supportHours}</span>
           </div>
@@ -130,39 +165,98 @@ const FeatureCard: React.FC<{ icon: React.ReactNode; title: string; text: string
 
 const HomePage: React.FC<{ route: PublicRoute; user: User | null }> = ({ route, user }) => (
   <PublicLayout route={route} user={user}>
-    <div className="public-container">
-      <section className="public-hero">
-        <span className="public-eyebrow">Digital health diary & wellness platform</span>
-        <h1>Track your health in one secure place</h1>
-        <p>
-          VitalDiary helps you log blood pressure, pulse, blood glucose, weight, medications, and lab reports,
-          then turn them into clear charts, reminders, PDF reports, and AI-assisted health insights.
-        </p>
-        <div className="public-actions">
-          <a href={user ? '/' : '/register'} className="btn btn-primary">
-            {user ? 'Open your dashboard' : 'Create free account'} <ArrowRight size={16} />
-          </a>
-          <a href="/pricing" className="btn btn-outline">View pricing</a>
-          <a href="/checkout" className="btn btn-ghost">Go to checkout</a>
+    <div className="public-container public-home">
+      <section className="public-hero public-hero-grid">
+        <div className="public-hero-copy">
+          <span className="public-eyebrow"><Activity size={14} /> Digital health diary</span>
+          <h1>Your health story,<br /><span>all in one place.</span></h1>
+          <p>
+            Log daily readings, medications, and lab reports. VitalDiary turns your health data into clear trends you can understand and share.
+          </p>
+          <div className="public-actions">
+            <PublicLink href={user ? '/' : '/register'} className="btn btn-primary">
+              {user ? 'Open your dashboard' : 'Start for free'} <ArrowRight size={17} />
+            </PublicLink>
+            <PublicLink href="/pricing" className="btn btn-outline">Explore plans</PublicLink>
+          </div>
+          <div className="public-trust-row">
+            <span><CheckCircle2 size={15} /> Free to get started</span>
+            <span><LockKeyhole size={15} /> Secure health records</span>
+          </div>
+        </div>
+
+        <div className="public-dashboard-preview" aria-label="VitalDiary dashboard preview">
+          <div className="preview-orb preview-orb-one" />
+          <div className="preview-orb preview-orb-two" />
+          <div className="preview-window">
+            <div className="preview-sidebar">
+              <div className="preview-logo"><HeartPulse size={16} /></div>
+              <span className="preview-nav-dot active" />
+              <span className="preview-nav-dot" />
+              <span className="preview-nav-dot" />
+              <span className="preview-nav-dot" />
+            </div>
+            <div className="preview-content">
+              <div className="preview-header">
+                <div>
+                  <span>Good morning</span>
+                  <strong>Health overview</strong>
+                </div>
+                <div className="preview-avatar">VS</div>
+              </div>
+              <div className="preview-stats">
+                <div className="preview-stat">
+                  <span><HeartPulse size={13} /> Blood pressure</span>
+                  <strong>118/76</strong>
+                  <small>mmHg · Normal</small>
+                </div>
+                <div className="preview-stat">
+                  <span><ChartIcon size={13} /> Blood glucose</span>
+                  <strong>92</strong>
+                  <small>mg/dL · in range</small>
+                </div>
+              </div>
+              <div className="preview-chart">
+                <div className="preview-chart-heading">
+                  <strong>Weekly trends</strong>
+                  <span>7 days</span>
+                </div>
+                <svg viewBox="0 0 360 110" role="img" aria-label="Illustrative weekly health trend chart">
+                  <defs>
+                    <linearGradient id="previewFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#99daff" stopOpacity=".28" />
+                      <stop offset="100%" stopColor="#99daff" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path className="preview-chart-grid" d="M0 20H360M0 55H360M0 90H360" />
+                  <path className="preview-chart-area" d="M0 82 C35 76,48 58,78 64 C112 72,120 42,154 48 C188 54,196 68,224 54 C258 38,288 48,360 22 L360 110 L0 110Z" />
+                  <path className="preview-chart-line" d="M0 82 C35 76,48 58,78 64 C112 72,120 42,154 48 C188 54,196 68,224 54 C258 38,288 48,360 22" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div className="preview-float-card preview-float-top">
+            <span className="preview-float-icon"><Pill size={16} /></span>
+            <div><small>Next medication</small><strong>Vitamin D · 2 PM</strong></div>
+          </div>
+          <div className="preview-float-card preview-float-bottom">
+            <span className="preview-float-icon success"><ShieldCheck size={16} /></span>
+            <div><small>Records protected</small><strong>Encrypted & secure</strong></div>
+          </div>
         </div>
       </section>
 
-      <section className="public-section">
-        <div className="public-section-heading">
-          <span className="public-eyebrow">What VitalDiary is</span>
-          <h2>A personal health diary for everyday wellness tracking</h2>
-        </div>
-        <p className="public-section-copy">
-          VitalDiary is a web-based health tracking service for individuals and families who want a simple,
-          secure way to record vitals, glucose readings, weight, medications, and medical reports. It is a
-          digital service only — it does not provide medical diagnosis or emergency care.
-        </p>
+      <section className="public-proof-strip" aria-label="VitalDiary highlights">
+        <div><strong>One diary</strong><span>for your complete health picture</span></div>
+        <div><strong>Clear trends</strong><span>to understand changes over time</span></div>
+        <div><strong>Private by design</strong><span>your records remain yours</span></div>
       </section>
 
-      <section className="public-section">
+      <section className="public-section public-feature-section">
         <div className="public-section-heading">
-          <span className="public-eyebrow">What users can do</span>
-          <h2>Built for daily health logging</h2>
+          <span className="public-eyebrow">Everything in one place</span>
+          <h2>Build a healthier daily routine</h2>
+          <p>Simple tools for the health details that matter most.</p>
         </div>
         <div className="public-grid">
           <FeatureCard icon={<HeartPulse size={18} className="color-primary" />} title="Log vitals" text="Record blood pressure, pulse, SpO2, temperature, and other daily readings." />
@@ -220,7 +314,7 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
     const param = new URLSearchParams(window.location.search).get('plan');
     return param === 'yearly' ? 'yearly' : 'monthly';
   });
-  const [gateway, setGateway] = useState<'payu' | 'razorpay'>('payu');
+  const [gateway, setGateway] = useState<'payu' | 'razorpay'>('razorpay');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -275,13 +369,13 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
             <div className="public-summary-row"><span>Seller</span><strong>{BUSINESS_INFO.legalOwner}</strong></div>
 
             <div className="public-policy-links mt-3">
-              <a href="/terms">Terms</a>
+              <PublicLink href="/terms">Terms</PublicLink>
               <span>•</span>
-              <a href="/privacy">Privacy</a>
+              <PublicLink href="/privacy">Privacy</PublicLink>
               <span>•</span>
-              <a href="/refund">Refunds</a>
+              <PublicLink href="/refund">Refunds</PublicLink>
               <span>•</span>
-              <a href="/contact">Contact</a>
+              <PublicLink href="/contact">Contact</PublicLink>
             </div>
           </div>
 
@@ -291,7 +385,7 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
                 <ShieldCheck size={36} className="color-success" />
                 <h3>Payment successful</h3>
                 <p>Your Premium access has been activated. You can now open the VitalDiary dashboard.</p>
-                <a href="/" className="btn btn-primary mt-3">Open app <ArrowRight size={16} /></a>
+                <PublicLink href="/" className="btn btn-primary mt-3">Open app <ArrowRight size={16} /></PublicLink>
               </div>
             ) : (
               <>
@@ -360,10 +454,10 @@ const CheckoutPage: React.FC<{ route: PublicRoute; user: User | null }> = ({ rou
                 ) : (
                   <div className="public-checkout-auth mt-4">
                     <p className="text-sm text-secondary mb-3">Sign in to continue to secure checkout as <strong>{selectedPlan.name}</strong>.</p>
-                    <a href="/login" className="btn btn-primary w-100 d-flex align-center justify-center gap-2 py-3">
+                    <PublicLink href="/login" className="btn btn-primary w-100 d-flex align-center justify-center gap-2 py-3">
                       <UserCircle2 size={18} /> Sign in to checkout
-                    </a>
-                    <a href="/register" className="btn btn-ghost w-100 mt-2">Create an account</a>
+                    </PublicLink>
+                    <PublicLink href="/register" className="btn btn-ghost w-100 mt-2">Create an account</PublicLink>
                   </div>
                 )}
               </>

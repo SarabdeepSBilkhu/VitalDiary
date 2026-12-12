@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { HeartPulse, Lock, Mail, Loader2 } from 'lucide-react';
 import { api } from '../utils/api';
+import type { User } from '../utils/api';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface RegisterProps {
-  onRegisterSuccess: (user: any) => void;
+  onRegisterSuccess: (user: User) => void;
   showToast: (msg: string, type?: 'success' | 'danger' | 'warning' | 'info') => void;
   clearToasts?: () => void;
 }
@@ -38,8 +39,8 @@ export const Register: React.FC<RegisterProps> = ({ onRegisterSuccess, showToast
       if (clearToasts) clearToasts();
       showToast(`Welcome, account created for ${user.email}!`, 'success');
       onRegisterSuccess(user);
-    } catch (err: any) {
-      showToast(err.message || 'Registration failed. Try a different email.', 'danger');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Registration failed. Try a different email.', 'danger');
     } finally {
       setLoading(false);
     }

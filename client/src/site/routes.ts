@@ -35,6 +35,15 @@ export function getPublicRoute(pathname: string = window.location.pathname): Pub
   }
 }
 
+export function navigatePublic(path: string, options: { replace?: boolean } = {}): void {
+  if (options.replace) {
+    window.history.replaceState({}, '', path);
+  } else {
+    window.history.pushState({}, '', path);
+  }
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
 export function usePublicRoute(): PublicRoute {
   const [route, setRoute] = useState<PublicRoute>(() => getPublicRoute());
 

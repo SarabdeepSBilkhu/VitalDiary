@@ -1,5 +1,6 @@
 import { AlertTriangle, Check } from 'lucide-react';
 import { BUSINESS_INFO, PUBLIC_PLANS } from './business';
+import { PublicLink } from './PublicLink';
 
 export const PrivacyPolicyContent = () => (
   <div>
@@ -95,9 +96,9 @@ export const PricingContent = () => (
             ))}
           </ul>
           {plan.id === 'free' ? (
-            <a className="btn btn-outline btn-sm mt-3 w-100" href="/register">Create Free Account</a>
+            <PublicLink className="btn btn-outline btn-sm mt-3 w-100" href="/register">Create Free Account</PublicLink>
           ) : (
-            <a className="btn btn-primary btn-sm mt-3 w-100" href={`/checkout?plan=${plan.id}`}>Choose {plan.id === 'monthly' ? 'Monthly' : 'Yearly'} Plan</a>
+            <PublicLink className="btn btn-primary btn-sm mt-3 w-100" href={`/checkout?plan=${plan.id}`}>Choose {plan.id === 'monthly' ? 'Monthly' : 'Yearly'} Plan</PublicLink>
           )}
         </div>
       ))}

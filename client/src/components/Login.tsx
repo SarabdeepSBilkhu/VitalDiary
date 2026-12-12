@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { HeartPulse, Lock, Mail, Loader2, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { api } from '../utils/api';
+import type { User } from '../utils/api';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface LoginProps {
-  onLoginSuccess: (user: any) => void;
+  onLoginSuccess: (user: User) => void;
   showToast: (msg: string, type?: 'success' | 'danger' | 'warning' | 'info') => void;
   clearToasts?: () => void;
 }
@@ -39,13 +40,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, showToast, clearTo
       setStep('otp');
       setResendCooldown(res.resendCooldownSeconds ?? 60);
       showToast(res.message, 'info');
-    } catch (err: any) {
-      const match = err?.message?.match(/wait (\d+)s/i);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Login failed. Please check credentials.';
+      const match = message.match(/wait (\d+)s/i);
       if (match) {
         setStep('otp');
         setResendCooldown(parseInt(match[1], 10));
       }
-      showToast(err.message || 'Login failed. Please check credentials.', 'danger');
+      showToast(message, 'danger');
     } finally {
       setLoading(false);
     }
@@ -65,8 +67,8 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, showToast, clearTo
       if (clearToasts) clearToasts();
       showToast(`Welcome back, ${user.email}!`, 'success');
       onLoginSuccess(user);
-    } catch (err: any) {
-      showToast(err.message || 'Invalid verification code.', 'danger');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Invalid verification code.', 'danger');
     } finally {
       setLoading(false);
     }
@@ -80,12 +82,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, showToast, clearTo
       setDevOtpHint(res.devOtp || null);
       setResendCooldown(res.resendCooldownSeconds ?? 60);
       showToast('A new verification code has been sent.', 'info');
-    } catch (err: any) {
-      const match = err?.message?.match(/wait (\d+)s/i);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Could not resend code.';
+      const match = message.match(/wait (\d+)s/i);
       if (match) {
         setResendCooldown(parseInt(match[1], 10));
       }
-      showToast(err.message || 'Could not resend code.', 'danger');
+      showToast(message, 'danger');
     } finally {
       setLoading(false);
     }
