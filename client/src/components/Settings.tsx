@@ -401,7 +401,7 @@ export const Settings: React.FC<SettingsProps> = ({
         responsive: false,
         plugins: { legend: { position: 'top' as const, labels: { color: PDF_THEME.chartText, font: { size: 13 } } } },
         scales: {
-          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } } },
+          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, autoSkip: true, maxTicksLimit: 8, minRotation: 0, maxRotation: 0, font: { size: 10 } } },
           y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } }, title: { display: true, text: yLabel, color: PDF_THEME.chartText, font: { size: 11 } } }
         }
       });
@@ -412,8 +412,8 @@ export const Settings: React.FC<SettingsProps> = ({
         data: {
           labels: vitalsLabels,
           datasets: [
-            { label: 'Systolic (mmHg)', data: vitalsChronological.map(v => v.systolic ?? null), spanGaps: true, borderColor: 'rgb(220, 80, 80)', backgroundColor: 'rgba(220, 80, 80, 0.07)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 },
-            { label: 'Diastolic (mmHg)', data: vitalsChronological.map(v => v.diastolic ?? null), spanGaps: true, borderColor: 'rgb(79, 93, 200)', backgroundColor: 'rgba(79, 93, 200, 0.07)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 },
+            { label: 'Systolic (mmHg)', data: vitalsChronological.map(v => v.systolic ?? null), spanGaps: true, borderColor: 'rgb(220, 80, 80)', backgroundColor: 'rgba(220, 80, 80, 0.07)', fill: true, tension: 0.3, pointRadius: vitalsChronological.length > 30 ? 0 : 2, borderWidth: 2 },
+            { label: 'Diastolic (mmHg)', data: vitalsChronological.map(v => v.diastolic ?? null), spanGaps: true, borderColor: 'rgb(79, 93, 200)', backgroundColor: 'rgba(79, 93, 200, 0.07)', fill: true, tension: 0.3, pointRadius: vitalsChronological.length > 30 ? 0 : 2, borderWidth: 2 },
           ]
         },
         options: vChartOpts('mmHg')
@@ -433,7 +433,7 @@ export const Settings: React.FC<SettingsProps> = ({
         data: {
           labels: vitalsLabels,
           datasets: [
-            { label: 'Heart Rate (bpm)', data: hrData, borderColor: 'rgb(220, 140, 40)', backgroundColor: 'rgba(220, 140, 40, 0.07)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2, spanGaps: true },
+            { label: 'Heart Rate (bpm)', data: hrData, borderColor: 'rgb(220, 140, 40)', backgroundColor: 'rgba(220, 140, 40, 0.07)', fill: true, tension: 0.3, pointRadius: hrData.length > 30 ? 0 : 2, borderWidth: 2, spanGaps: true },
           ]
         },
         options: vChartOpts('bpm')
@@ -454,7 +454,7 @@ export const Settings: React.FC<SettingsProps> = ({
           data: {
             labels: vitalsLabels,
             datasets: [
-              { label: 'SpO₂ (%)', data: spo2Data, borderColor: 'rgb(60, 160, 180)', backgroundColor: 'rgba(60, 160, 180, 0.07)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2, spanGaps: false },
+              { label: 'SpO₂ (%)', data: spo2Data, borderColor: 'rgb(60, 160, 180)', backgroundColor: 'rgba(60, 160, 180, 0.07)', fill: true, tension: 0.3, pointRadius: spo2Data.length > 30 ? 0 : 2, borderWidth: 2, spanGaps: false },
             ]
           },
           options: vChartOpts('%')
@@ -561,7 +561,7 @@ export const Settings: React.FC<SettingsProps> = ({
         responsive: false,
         plugins: { legend: { position: 'top' as const, labels: { color: PDF_THEME.chartText, font: { size: 13 } } } },
         scales: {
-          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } } },
+          x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, autoSkip: true, maxTicksLimit: 8, minRotation: 0, maxRotation: 0, font: { size: 10 } } },
           y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 10 } }, title: { display: true, text: yLabel, color: PDF_THEME.chartText, font: { size: 11 } } }
         }
       });
@@ -591,7 +591,7 @@ export const Settings: React.FC<SettingsProps> = ({
               backgroundColor: ctx.color.replace('rgb(', 'rgba(').replace(')', ', 0.07)'),
               fill: true,
               tension: 0.3,
-              pointRadius: 3,
+              pointRadius: ctxRecords.length > 30 ? 0 : 2,
               borderWidth: 2,
             }]
           },
@@ -687,7 +687,7 @@ export const Settings: React.FC<SettingsProps> = ({
         data: {
           labels: weightLabels,
           datasets: [
-            { label: 'Weight (kg)', data: weightChronological.map(w => w.value), borderColor: 'rgb(88, 160, 110)', backgroundColor: 'rgba(88, 160, 110, 0.08)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 },
+            { label: 'Weight (kg)', data: weightChronological.map(w => w.value), borderColor: 'rgb(88, 160, 110)', backgroundColor: 'rgba(88, 160, 110, 0.08)', fill: true, tension: 0.3, pointRadius: weightChronological.length > 30 ? 0 : 2, borderWidth: 2 },
           ]
         },
         options: {
@@ -695,7 +695,7 @@ export const Settings: React.FC<SettingsProps> = ({
           responsive: false,
           plugins: { legend: { position: 'top', labels: { color: PDF_THEME.chartText, font: { size: 14 } } } },
           scales: {
-            x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 11 } } },
+            x: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, autoSkip: true, maxTicksLimit: 8, minRotation: 0, maxRotation: 0, font: { size: 11 } } },
             y: { grid: { color: PDF_THEME.chartGrid }, ticks: { color: PDF_THEME.chartText, font: { size: 11 } }, title: { display: true, text: 'kg', color: PDF_THEME.chartText, font: { size: 12 } } }
           }
         }

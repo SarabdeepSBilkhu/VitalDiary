@@ -813,6 +813,10 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      mode: 'index' as const,
+      intersect: false,
+    },
 
     plugins: {
       legend: {
@@ -861,11 +865,23 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
       },
     },
 
+    elements: {
+      point: {
+        radius: filteredLogs.length > 30 ? 0 : 3,
+        hoverRadius: 5,
+        hitRadius: 8,
+      },
+    },
+
     scales: {
       x: {
         grid: { color: gridColor },
         ticks: {
           color: textColor,
+          autoSkip: true,
+          maxTicksLimit: 8,
+          minRotation: 0,
+          maxRotation: 0,
           font: { family: 'Outfit' },
         },
       },
