@@ -1,7 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  Settings as SettingsIcon, LogOut, Download, FileText, 
+  Settings as SettingsIcon, LogOut, Download, FileText, Activity, Droplet, Weight,
   Upload, Database, AlertOctagon, CalendarRange, SlidersHorizontal, X, Check,
   Sparkles, Crown, ArrowRight
 } from 'lucide-react';
@@ -58,6 +58,9 @@ const filterByRange = <T extends { timestamp: string }>(records: T[], from: Date
   records
     .filter(r => isWithinRange(r.timestamp, from, to))
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+const countByRange = <T extends { timestamp: string }>(records: T[], from: Date, to: Date) =>
+  records.filter(r => isWithinRange(r.timestamp, from, to)).length;
 
 const toDateInputValue = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -132,6 +135,8 @@ export const Settings: React.FC<SettingsProps> = ({
     reports: true
   });
   const [showSectionsModal, setShowSectionsModal] = useState(false);
+  const sectionsTriggerRef = useRef<HTMLButtonElement>(null);
+  const sectionsCloseRef = useRef<HTMLButtonElement>(null);
 
   // Selected medical report IDs for PDF export
   const [selectedReportIds, setSelectedReportIds] = useState<string[]>(() => reports.map(r => r.id));
@@ -146,6 +151,21 @@ export const Settings: React.FC<SettingsProps> = ({
       return valid;
     });
   }, [reports]);
+
+  useEffect(() => {
+    if (!showSectionsModal) return;
+    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowSectionsModal(false);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    sectionsCloseRef.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      returnFocus?.focus();
+    };
+  }, [showSectionsModal]);
 
   const handleSelectAllReports = () => {
     setSelectedReportIds(reports.map(r => r.id));
@@ -203,6 +223,22 @@ export const Settings: React.FC<SettingsProps> = ({
     if (exportPreset === 'all') return 'All Time';
     return `${exportRange.from.toLocaleDateString()} - ${exportRange.to.toLocaleDateString()}`;
   }, [exportPreset, exportRange]);
+
+  const exportRecordCounts = useMemo(() => ({
+    vitals: countByRange(vitals, exportRange.from, exportRange.to),
+    glucose: countByRange(glucose, exportRange.from, exportRange.to),
+    weight: countByRange(weights, exportRange.from, exportRange.to),
+  }), [vitals, glucose, weights, exportRange]);
+  const selectedSectionCount = Object.values(pdfIncludes).filter(Boolean).length;
+
+  const setAllPdfSections = (included: boolean) => {
+    setPdfIncludes({
+      vitals: included,
+      glucose: included,
+      weight: included,
+      reports: included,
+    });
+  };
 
   // 1. Export PDF
   const handleExportPDF = async () => {
@@ -369,9 +405,9 @@ export const Settings: React.FC<SettingsProps> = ({
 
     if (pdfIncludes.vitals) {
       const vitalsCols = [
-      { name: "Date & Time", x: 16 }, { name: "Sys / Dia", x: 60 },
-      { name: "Heart Rate", x: 90 }, { name: "SpO2", x: 115 },
-      { name: "Medical Status", x: 135 }, { name: "Notes", x: 165 }
+      { name: "Date & Time", x: 16 }, { name: "BP mmHg", x: 57 },
+      { name: "HR (bpm)", x: 81 }, { name: "SpO2", x: 103 },
+      { name: "Temp", x: 120 }, { name: "Status", x: 137 }, { name: "Notes", x: 164 }
     ];
 
     const bpReadings = vitalsFiltered.filter(v => v.systolic != null && v.diastolic != null && !isNaN(Number(v.systolic)) && !isNaN(Number(v.diastolic)));
@@ -383,11 +419,25 @@ export const Settings: React.FC<SettingsProps> = ({
     const avgSpo2Period = spo2Readings.length
       ? Math.round(spo2Readings.reduce((a, b) => a + Number(b.spo2 || 0), 0) / spo2Readings.length)
       : 0;
+    const temperatureReadings = vitalsFiltered.filter(v =>
+      v.temperature !== null && v.temperature !== undefined && Number.isFinite(Number(v.temperature))
+    );
+    const temperatureUnit = temperatureReadings[0]?.temperature_unit === 'F' ? 'F' : 'C';
+    const convertTemperature = (reading: VitalsRecord) => {
+      const value = Number(reading.temperature);
+      if (temperatureUnit === 'F' && reading.temperature_unit !== 'F') return value * 9 / 5 + 32;
+      if (temperatureUnit === 'C' && reading.temperature_unit === 'F') return (value - 32) * 5 / 9;
+      return value;
+    };
+    const avgTemperature = temperatureReadings.length
+      ? temperatureReadings.reduce((sum, reading) => sum + convertTemperature(reading), 0) / temperatureReadings.length
+      : null;
 
     drawSummaryBox(`VITALS SUMMARY — ${periodLabel} (${vitalsFiltered.length} readings)`, [
       `Average Blood Pressure:  ${avgSysPeriod ? `${avgSysPeriod}/${avgDiaPeriod} mmHg` : 'N/A'}`,
       `Average Heart Rate:      ${avgHrPeriod ? `${avgHrPeriod} bpm` : 'N/A'}`,
       `Average SpO2:            ${avgSpo2Period ? `${avgSpo2Period}%` : 'N/A'}`,
+      `Average Temperature:     ${avgTemperature !== null ? `${avgTemperature.toFixed(1)} °${temperatureUnit}` : 'N/A'}`,
     ]);
 
     // ── Vitals charts (BP, Heart Rate, SpO2 — three separate charts) ─────────
@@ -467,16 +517,48 @@ export const Settings: React.FC<SettingsProps> = ({
           y += 64;
         }
       }
+
+      if (temperatureReadings.length > 1) {
+        const temperatureChronological = [...temperatureReadings].reverse();
+        const temperatureLabels = temperatureChronological.map(v =>
+          new Date(v.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        );
+        const temperatureData = temperatureChronological.map(convertTemperature);
+        const temperaturePng = await renderChartToPng({
+          type: 'line',
+          data: {
+            labels: temperatureLabels,
+            datasets: [{
+              label: `Temperature (°${temperatureUnit})`,
+              data: temperatureData,
+              borderColor: 'rgb(0, 156, 246)',
+              backgroundColor: 'rgba(0, 156, 246, 0.08)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: temperatureData.length > 30 ? 0 : 2,
+              borderWidth: 2,
+            }]
+          },
+          options: vChartOpts(`°${temperatureUnit}`)
+        });
+        if (temperaturePng) {
+          ensurePageSpace(70);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...PDF_THEME.brand);
+          doc.text('Body Temperature Trend', 14, y); y += 4;
+          doc.addImage(temperaturePng, 'PNG', 14, y, 182, 60);
+          y += 64;
+        }
+      }
     }
 
 
-    drawHeader(`1. BLOOD PRESSURE & HEART RATE (${periodLabel})`, vitalsCols);
+    drawHeader(`1. VITALS & TEMPERATURE (${periodLabel})`, vitalsCols);
 
     if (vitalsFiltered.length === 0) {
       doc.text(`No vitals recorded in the selected period.`, 16, y); y += 10;
     } else {
       vitalsFiltered.forEach(v => {
-        if (y + 7 > 280) drawContinuationHeader("1. BLOOD PRESSURE & HEART RATE (Cont.)", vitalsCols);
+        if (y + 7 > 280) drawContinuationHeader("1. VITALS & TEMPERATURE (Cont.)", vitalsCols);
         doc.setFontSize(8);
         const bpStatus = (v.systolic != null && v.diastolic != null) 
           ? evaluateBP(v.systolic, v.diastolic).status
@@ -484,13 +566,14 @@ export const Settings: React.FC<SettingsProps> = ({
               .replace("Stage 2 Hypertension", "Stage 2 HTN")
               .replace("Hypertensive Crisis", "Crisis")
           : '--';
-        const noteLines = doc.splitTextToSize(v.notes || '', 20).slice(0, 2);
+        const noteLines = doc.splitTextToSize(v.notes || '', 28).slice(0, 2);
         doc.text(fmtDT(v.timestamp), 16, y);
-        doc.text(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic} mmHg` : 'N/A', 60, y);
-        doc.text(v.hr ? `${v.hr} bpm` : 'N/A', 90, y);
-        doc.text(v.spo2 ? `${v.spo2}%` : 'N/A', 115, y);
-        doc.text(bpStatus, 135, y);
-        doc.text(noteLines, 165, y);
+        doc.text(v.systolic != null && v.diastolic != null ? `${v.systolic}/${v.diastolic}` : 'N/A', 57, y);
+        doc.text(v.hr != null ? `${v.hr}` : 'N/A', 81, y);
+        doc.text(v.spo2 != null ? `${v.spo2}%` : 'N/A', 103, y);
+        doc.text(v.temperature != null ? `${v.temperature} °${v.temperature_unit || 'C'}` : 'N/A', 120, y);
+        doc.text(bpStatus, 137, y);
+        doc.text(noteLines, 164, y);
         y += 7;
       });
     }
@@ -1382,15 +1465,18 @@ export const Settings: React.FC<SettingsProps> = ({
             {/* ── Export Parameter Selection Button & Pop-up Modal ─────────────────── */}
             <div className="mb-4">
               <button
+                ref={sectionsTriggerRef}
                 type="button"
-                className="btn btn-outline justify-between w-100"
+                className="btn btn-outline justify-between w-100 included-sections-trigger"
                 onClick={() => setShowSectionsModal(true)}
+                aria-haspopup="dialog"
+                aria-expanded={showSectionsModal}
               >
                 <span className="d-flex align-center gap-2">
                   <SlidersHorizontal size={17} className="color-primary" />
-                  <span>Choose Included Sections</span>
+                  <span>Included Sections</span>
                 </span>
-                <span className="text-xs text-muted">
+                <span className="text-xs text-muted included-sections-summary">
                   {[
                     pdfIncludes.vitals && 'Vitals',
                     pdfIncludes.glucose && 'Glucose',
@@ -1405,92 +1491,133 @@ export const Settings: React.FC<SettingsProps> = ({
             {showSectionsModal && createPortal(
               <div
                 className="modal-overlay active"
-                onClick={() => setShowSectionsModal(false)}
+                onClick={event => {
+                  if (event.target === event.currentTarget) setShowSectionsModal(false);
+                }}
                 style={{ zIndex: 1200 }}
               >
-                <div
-                  className="modal-card"
-                  onClick={e => e.stopPropagation()}
-                  style={{ maxWidth: '540px', width: '95%', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}
+                <section
+                  className="modal-card included-sections-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="included-sections-title"
+                  aria-describedby="included-sections-description"
                 >
                   <div className="modal-header">
                     <div className="d-flex align-center gap-2">
                       <FileText size={20} className="color-primary" />
-                      <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Include Sections in PDF</h3>
+                      <div>
+                        <h3 id="included-sections-title" style={{ margin: 0, fontSize: '1.15rem' }}>Customize your PDF</h3>
+                        <p className="text-xs text-secondary mt-1">Choose which health sections to include</p>
+                      </div>
                     </div>
                     <button
+                      ref={sectionsCloseRef}
                       className="modal-close"
                       type="button"
                       onClick={() => setShowSectionsModal(false)}
-                      aria-label="Close"
+                      aria-label="Close included sections"
                     >
                       <X size={18} />
                     </button>
                   </div>
 
-                  <div className="modal-body" style={{ overflowY: 'auto' }}>
-                    <p style={{ margin: '0 0 1rem 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                      Select which categories of health data should be included in the exported PDF report.
-                    </p>
+                  <div className="included-sections-body">
+                    <div className="included-sections-overview">
+                      <div>
+                        <p id="included-sections-description">
+                          Vitals, glucose, and weight counts reflect <strong>{exportRangeLabel}</strong>. Lab reports are selected separately.
+                        </p>
+                        <strong>{selectedSectionCount} of 4 sections selected</strong>
+                      </div>
+                      <div className="included-sections-actions">
+                        <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(true)}>
+                          Select all
+                        </button>
+                        <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(false)}>
+                          Clear all
+                        </button>
+                      </div>
+                    </div>
 
-                    <div className="d-flex flex-column gap-2">
+                    <div className="section-choice-grid" role="group" aria-label="Health sections to include">
                       <label
                         className={`section-choice-card${pdfIncludes.vitals ? ' selected' : ''}`}
-                        onClick={() => setPdfIncludes({ ...pdfIncludes, vitals: !pdfIncludes.vitals })}
                       >
                         <input
+                          id="include-vitals"
                           type="checkbox"
                           checked={pdfIncludes.vitals}
-                          onChange={e => setPdfIncludes({ ...pdfIncludes, vitals: e.target.checked })}
+                          onChange={event => setPdfIncludes(current => ({ ...current, vitals: event.target.checked }))}
+                          aria-describedby="include-vitals-description"
                         />
-                        <div>
-                          <div className="section-choice-title">Vitals</div>
-                          <div className="section-choice-desc">Blood pressure, heart rate, and oxygen saturation</div>
+                        <div className="section-choice-content">
+                          <div className="section-choice-heading">
+                            <Activity size={17} className="color-primary" />
+                            <span className="section-choice-title">Vitals</span>
+                            <span className="section-choice-count">{exportRecordCounts.vitals} records</span>
+                          </div>
+                          <div className="section-choice-desc" id="include-vitals-description">Blood pressure, heart rate, oxygen saturation, and temperature.</div>
                         </div>
                       </label>
 
                       <label
                         className={`section-choice-card${pdfIncludes.glucose ? ' selected' : ''}`}
-                        onClick={() => setPdfIncludes({ ...pdfIncludes, glucose: !pdfIncludes.glucose })}
                       >
                         <input
+                          id="include-glucose"
                           type="checkbox"
                           checked={pdfIncludes.glucose}
-                          onChange={e => setPdfIncludes({ ...pdfIncludes, glucose: e.target.checked })}
+                          onChange={event => setPdfIncludes(current => ({ ...current, glucose: event.target.checked }))}
+                          aria-describedby="include-glucose-description"
                         />
-                        <div>
-                          <div className="section-choice-title">Blood Glucose</div>
-                          <div className="section-choice-desc">Fasting, pre-meal, and post-meal records</div>
+                        <div className="section-choice-content">
+                          <div className="section-choice-heading">
+                            <Droplet size={17} className="color-primary" />
+                            <span className="section-choice-title">Blood Glucose</span>
+                            <span className="section-choice-count">{exportRecordCounts.glucose} records</span>
+                          </div>
+                          <div className="section-choice-desc" id="include-glucose-description">Fasting, pre-meal, and post-meal readings.</div>
                         </div>
                       </label>
 
                       <label
                         className={`section-choice-card${pdfIncludes.weight ? ' selected' : ''}`}
-                        onClick={() => setPdfIncludes({ ...pdfIncludes, weight: !pdfIncludes.weight })}
                       >
                         <input
+                          id="include-weight"
                           type="checkbox"
                           checked={pdfIncludes.weight}
-                          onChange={e => setPdfIncludes({ ...pdfIncludes, weight: e.target.checked })}
+                          onChange={event => setPdfIncludes(current => ({ ...current, weight: event.target.checked }))}
+                          aria-describedby="include-weight-description"
                         />
-                        <div>
-                          <div className="section-choice-title">Body Weight</div>
-                          <div className="section-choice-desc">Weight trend and measurements</div>
+                        <div className="section-choice-content">
+                          <div className="section-choice-heading">
+                            <Weight size={17} className="color-primary" />
+                            <span className="section-choice-title">Body Weight</span>
+                            <span className="section-choice-count">{exportRecordCounts.weight} records</span>
+                          </div>
+                          <div className="section-choice-desc" id="include-weight-description">Weight trend and measurements.</div>
                         </div>
                       </label>
 
                       <label
                         className={`section-choice-card${pdfIncludes.reports ? ' selected' : ''}`}
-                        onClick={() => setPdfIncludes({ ...pdfIncludes, reports: !pdfIncludes.reports })}
                       >
                         <input
+                          id="include-reports"
                           type="checkbox"
                           checked={pdfIncludes.reports}
-                          onChange={e => setPdfIncludes({ ...pdfIncludes, reports: e.target.checked })}
+                          onChange={event => setPdfIncludes(current => ({ ...current, reports: event.target.checked }))}
+                          aria-describedby="include-reports-description"
                         />
-                        <div>
-                          <div className="section-choice-title">Medical Reports</div>
-                          <div className="section-choice-desc">Laboratory profiles (CBC, LFT, RFT, Lipid, HbA1c, etc.)</div>
+                        <div className="section-choice-content">
+                          <div className="section-choice-heading">
+                            <FileText size={17} className="color-primary" />
+                            <span className="section-choice-title">Medical Reports</span>
+                            <span className="section-choice-count">{selectedReportIds.length} selected</span>
+                          </div>
+                          <div className="section-choice-desc" id="include-reports-description">Laboratory profiles such as CBC, LFT, RFT, lipids, and HbA1c.</div>
                         </div>
                       </label>
                     </div>
@@ -1636,7 +1763,10 @@ export const Settings: React.FC<SettingsProps> = ({
                     )}
                   </div>
 
-                  <div className="modal-footer">
+                  <div className="modal-footer included-sections-footer">
+                    <span className="text-xs text-secondary">
+                      {selectedSectionCount} section{selectedSectionCount === 1 ? '' : 's'} included
+                    </span>
                     <button
                       type="button"
                       className="btn btn-primary btn-sm d-flex align-center gap-1"
@@ -1645,7 +1775,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       <Check size={15} /> Done
                     </button>
                   </div>
-                </div>
+                </section>
               </div>,
               document.body
             )}

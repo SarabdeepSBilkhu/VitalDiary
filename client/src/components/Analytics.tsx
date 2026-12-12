@@ -40,6 +40,9 @@ const formatShortDate = (ts: string) => {
   return d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+const hasNumericReading = (value: unknown) =>
+  value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+
 const formatNumeric = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2));
 
 const toDateInputValue = (d: Date) => d.toISOString().slice(0, 10);
@@ -196,10 +199,23 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
   // 1. Filter logs by metric and readings count / date range
   const filteredLogs = useMemo(() => {
     let sourceLogs: any[];
-    if (metric === 'glucose') sourceLogs = glucose;
-    else if (metric === 'weight') sourceLogs = weights;
-    else if (metric === 'reports') sourceLogs = reports;
-    else sourceLogs = vitals;
+    if (metric === 'glucose') {
+      sourceLogs = glucose.filter(log => hasNumericReading(log.value));
+    } else if (metric === 'weight') {
+      sourceLogs = weights.filter(log => hasNumericReading(log.value));
+    } else if (metric === 'reports') {
+      sourceLogs = reports;
+    } else if (metric === 'bp') {
+      sourceLogs = vitals.filter(log =>
+        hasNumericReading(log.systolic) || hasNumericReading(log.diastolic)
+      );
+    } else if (metric === 'hr') {
+      sourceLogs = vitals.filter(log => hasNumericReading(log.hr));
+    } else if (metric === 'spo2') {
+      sourceLogs = vitals.filter(log => hasNumericReading(log.spo2));
+    } else {
+      sourceLogs = vitals.filter(log => hasNumericReading(log.temperature));
+    }
 
     // Filter by custom range if selected
     if (timeframe === 'custom') {
@@ -1026,11 +1042,11 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
 
           {showSingleChart && (
             <div className="chart-container-large">
-              {filteredLogs.length > 0 ? (
+              {chartData.labels.length > 0 ? (
                 <Line data={chartData} options={chartOptions} />
               ) : (
                 <div className="d-flex align-center justify-center h-100 text-muted">
-                  No logs recorded. Add health logs to view statistics.
+                  No readings with data for this metric in the selected range.
                 </div>
               )}
             </div>
