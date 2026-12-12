@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HeartPulse, Lock, Mail, Loader2 } from 'lucide-react';
+import { ArrowLeft, HeartPulse, Lock, Mail, Loader2 } from 'lucide-react';
 import { api } from '../utils/api';
 import type { User } from '../utils/api';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -146,6 +146,12 @@ export const Register: React.FC<RegisterProps> = ({ onRegisterSuccess, showToast
         />
 
         <div className="auth-footer text-center">
+          <p className="text-secondary text-sm mb-3">
+            <a href="/" className="btn-text btn-sm d-inline-flex align-center gap-1">
+              <ArrowLeft size={14} />
+              Back to VitalDiary
+            </a>
+          </p>
           <p className="text-secondary text-sm">
             Already have an account?{' '}
             <a href="/login" className="btn-text btn-sm">Sign In</a>

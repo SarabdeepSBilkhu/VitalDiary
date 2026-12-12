@@ -95,6 +95,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
                 key={link.href}
                 href={link.href}
                 className={isActive(link.route) ? 'active' : ''}
+                aria-current={isActive(link.route) ? 'page' : undefined}
                 onClick={closeMobileMenu}
               >
                 {link.label}

@@ -253,6 +253,12 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, showToast, clearTo
         )}
 
         <div className="auth-footer text-center">
+          <p className="text-secondary text-sm mb-3">
+            <a href="/" className="btn-text btn-sm d-inline-flex align-center gap-1">
+              <ArrowLeft size={14} />
+              Back to VitalDiary
+            </a>
+          </p>
           <p className="text-secondary text-sm">
             Don't have an account?{' '}
             <a href="/register" className="btn-text btn-sm">Create Account</a>

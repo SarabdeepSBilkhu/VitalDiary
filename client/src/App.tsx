@@ -53,6 +53,16 @@ export const App: React.FC = () => {
     setUpgradeTrigger(featureName);
     setIsUpgradeOpen(true);
   };
+  const activeViewDetails: Record<string, { title: string; description: string }> = {
+    'dashboard-view': { title: 'Health Dashboard', description: 'Your health summary at a glance.' },
+    'profile-view': { title: 'Profile', description: 'Keep your personal and health details up to date.' },
+    'medications-view': { title: 'Medications', description: 'Stay on top of prescriptions and schedules.' },
+    'analytics-view': { title: 'Medical Analytics', description: 'Explore patterns across your health records.' },
+    'calendar-view': { title: 'Log Calendar', description: 'Browse and manage your health history.' },
+    'ai-assistant-view': { title: 'AI Health Assistant', description: 'Ask questions about the health details you choose to share.' },
+    'settings-view': { title: 'System Settings', description: 'Manage your account, exports, and preferences.' },
+  };
+  const activeViewMeta = activeViewDetails[activeView] || activeViewDetails['dashboard-view'];
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('vital_diary_theme') as 'dark' | 'light') || 'dark';
   });
@@ -470,6 +480,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'dashboard-view' ? 'active' : ''}`}
             onClick={() => setActiveView('dashboard-view')}
+            aria-current={activeView === 'dashboard-view' ? 'page' : undefined}
           >
             <LayoutDashboard size={20} />
             <span>Dashboard</span>
@@ -478,6 +489,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'profile-view' ? 'active' : ''}`}
             onClick={() => setActiveView('profile-view')}
+            aria-current={activeView === 'profile-view' ? 'page' : undefined}
           >
             <UserCircle2 size={20} />
             <span>Profile</span>
@@ -492,6 +504,7 @@ export const App: React.FC = () => {
               }
               setActiveView('medications-view');
             }}
+            aria-current={activeView === 'medications-view' ? 'page' : undefined}
           >
             <Pill size={20} />
             <span>Medications</span>
@@ -501,6 +514,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'analytics-view' ? 'active' : ''}`}
             onClick={() => setActiveView('analytics-view')}
+            aria-current={activeView === 'analytics-view' ? 'page' : undefined}
           >
             <ChartIcon size={20} />
             <span>Analytics</span>
@@ -509,6 +523,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'calendar-view' ? 'active' : ''}`}
             onClick={() => setActiveView('calendar-view')}
+            aria-current={activeView === 'calendar-view' ? 'page' : undefined}
           >
             <Calendar size={20} />
             <span>Calendar</span>
@@ -517,6 +532,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'ai-assistant-view' ? 'active' : ''}`}
             onClick={() => setActiveView('ai-assistant-view')}
+            aria-current={activeView === 'ai-assistant-view' ? 'page' : undefined}
           >
             <Sparkles size={20} />
             <span>AI Assistant</span>
@@ -525,6 +541,7 @@ export const App: React.FC = () => {
           <button 
             className={`nav-item ${activeView === 'settings-view' ? 'active' : ''}`}
             onClick={() => setActiveView('settings-view')}
+            aria-current={activeView === 'settings-view' ? 'page' : undefined}
           >
             <SettingsIcon size={20} />
             <span>Settings</span>
@@ -573,16 +590,8 @@ export const App: React.FC = () => {
         {/* Dynamic header title */}
         <header className="content-header">
           <div className="header-titles">
-            <h1 id="view-title">
-              {activeView === 'dashboard-view' && 'Health Dashboard'}
-              {activeView === 'profile-view' && 'Profile'}
-              {activeView === 'medications-view' && 'Medications'}
-              {activeView === 'analytics-view' && 'Medical Analytics'}
-              {activeView === 'calendar-view' && 'Log Calendar'}
-              {activeView === 'ai-assistant-view' && 'AI Health Assistant'}
-              {activeView === 'settings-view' && 'System Settings'}
-            </h1>
-            <p className="text-secondary text-sm">Welcome back, {user.email}. Keep your vitals updated.</p>
+            <h1 id="view-title">{activeViewMeta.title}</h1>
+            <p className="text-secondary text-sm">{activeViewMeta.description}</p>
           </div>
           
           <div className="header-actions">
@@ -613,6 +622,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'dashboard-view' ? 'active' : ''}`}
           onClick={() => setActiveView('dashboard-view')}
+          aria-current={activeView === 'dashboard-view' ? 'page' : undefined}
         >
           <LayoutDashboard size={22} />
           <span>Dashboard</span>
@@ -621,6 +631,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'profile-view' ? 'active' : ''}`}
           onClick={() => setActiveView('profile-view')}
+          aria-current={activeView === 'profile-view' ? 'page' : undefined}
         >
           <UserCircle2 size={22} />
           <span>Profile</span>
@@ -635,6 +646,7 @@ export const App: React.FC = () => {
             }
             setActiveView('medications-view');
           }}
+          aria-current={activeView === 'medications-view' ? 'page' : undefined}
         >
           <Pill size={22} />
           <span>Medications</span>
@@ -643,6 +655,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'analytics-view' ? 'active' : ''}`}
           onClick={() => setActiveView('analytics-view')}
+          aria-current={activeView === 'analytics-view' ? 'page' : undefined}
         >
           <ChartIcon size={22} />
           <span>Analytics</span>
@@ -651,6 +664,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'calendar-view' ? 'active' : ''}`}
           onClick={() => setActiveView('calendar-view')}
+          aria-current={activeView === 'calendar-view' ? 'page' : undefined}
         >
           <Calendar size={22} />
           <span>Calendar</span>
@@ -659,6 +673,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'ai-assistant-view' ? 'active' : ''}`}
           onClick={() => setActiveView('ai-assistant-view')}
+          aria-current={activeView === 'ai-assistant-view' ? 'page' : undefined}
         >
           <Sparkles size={22} />
           <span>AI</span>
@@ -667,6 +682,7 @@ export const App: React.FC = () => {
         <button 
           className={`mobile-nav-item ${activeView === 'settings-view' ? 'active' : ''}`}
           onClick={() => setActiveView('settings-view')}
+          aria-current={activeView === 'settings-view' ? 'page' : undefined}
         >
           <SettingsIcon size={22} />
           <span>Settings</span>
