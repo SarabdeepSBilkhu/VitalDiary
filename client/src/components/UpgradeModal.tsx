@@ -1,13 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkles, Check, X, ShieldCheck, Zap, ArrowRight, Loader2, CreditCard } from 'lucide-react';
-import { api, getCurrentUser, setCurrentUser } from '../utils/api';
-
-declare global {
-  interface Window {
-    Razorpay?: any;
-  }
-}
+import { redirectToPayUCheckout } from '../utils/payu';
+import { openRazorpayCheckout } from '../utils/razorpay';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -28,15 +23,6 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   const [gateway, setGateway] = useState<'razorpay' | 'payu'>('razorpay');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Dynamically load Razorpay standard checkout script if not present
-  useEffect(() => {
-    if (window.Razorpay) return;
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onerror = () => console.warn('Razorpay script could not be loaded.');
-    document.body.appendChild(script);
-  }, []);
 
   if (!isOpen) return null;
 
@@ -44,182 +30,28 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
     setLoading(true);
     setError(null);
 
-    const currentUser = getCurrentUser();
-
-    // ── PayU Gateway Flow ───────────────────────────────────────────────────
-    if (gateway === 'payu') {
-      try {
-        const payuData = await api.createPayUPayment(selectedPlan);
-
-        // Dynamically create and submit a form directed to PayU Hosted Checkout
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = payuData.actionUrl;
-
-        const fields: Record<string, string> = {
-          key: payuData.key,
-          txnid: payuData.txnid,
-          amount: payuData.amount,
-          productinfo: payuData.productinfo,
-          firstname: payuData.firstname,
-          email: payuData.email,
-          phone: payuData.phone,
-          surl: payuData.surl,
-          furl: payuData.furl,
-          hash: payuData.hash,
-          udf1: payuData.udf1 || '',
-          udf2: payuData.udf2 || '',
-          udf3: payuData.udf3 || '',
-          udf4: payuData.udf4 || '',
-          udf5: payuData.udf5 || ''
-        };
-
-        for (const [k, v] of Object.entries(fields)) {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = k;
-          input.value = v;
-          form.appendChild(input);
-        }
-
-        document.body.appendChild(form);
-        form.submit();
-        return;
-      } catch (payuErr: any) {
-        if (payuErr?.message?.includes('PAYU_NOT_CONFIGURED')) {
-          setError('PayU keys are not yet configured on the server. Please select Razorpay or configure PAYU_MERCHANT_KEY.');
-          setLoading(false);
-          return;
-        }
-        setError(payuErr?.message || 'Failed to initiate PayU checkout.');
-        setLoading(false);
-        return;
-      }
-    }
-
-    // ── Razorpay Gateway Flow ───────────────────────────────────────────────
     try {
-      // 1. Attempt official Razorpay Checkout Order
-      let orderData: any = null;
-      try {
-        orderData = await api.createRazorpayOrder(selectedPlan);
-      } catch (orderErr: any) {
-        // If server indicates Razorpay keys are not yet configured in .env, gracefully fallback to simulated upgrade
-        if (orderErr?.message?.includes('RAZORPAY_NOT_CONFIGURED') || orderErr?.status === 400) {
-          console.info('Razorpay keys not configured; performing simulated test upgrade.');
-          await api.simulateSubscriptionUpgrade(selectedPlan, 'upgrade');
-          if (currentUser) {
-            currentUser.tier = 'premium';
-            setCurrentUser(currentUser);
-          }
-          if (onSuccess) onSuccess();
-          onClose();
-          return;
-        }
-        throw orderErr;
-      }
-
-      // 2. If Subscription was created and Razorpay SDK is available, open checkout popup
-      if (orderData && window.Razorpay) {
-        const isSubscription = orderData.isSubscription && orderData.subscriptionId;
-
-        const options: any = {
-          key: orderData.keyId,
-          name: 'VitalDiary',
-          description: orderData.planName || 'VitalDiary Premium Subscription',
-          prefill: {
-            email: currentUser?.email || '',
-            contact: ''
-          },
-          theme: {
-            color: '#48c774'
-          },
-          // Custom payment method blocks: UPI / QR, Cards & NetBanking, and Wallets
-          config: {
-            display: {
-              blocks: {
-                upi: {
-                  name: 'Pay via UPI / QR',
-                  instruments: [
-                    { method: 'upi' }
-                  ]
-                },
-                other: {
-                  name: 'Cards & NetBanking',
-                  instruments: [
-                    { method: 'card' },
-                    { method: 'netbanking' }
-                  ]
-                },
-                wallet: {
-                  name: 'Wallets',
-                  instruments: [
-                    { method: 'wallet' }
-                  ]
-                }
-              },
-              sequence: ['block.upi', 'block.other', 'block.wallet'],
-              preferences: {
-                show_default_blocks: false
-              }
-            }
-          },
-          handler: async (response: {
-            razorpay_payment_id: string;
-            razorpay_subscription_id?: string;
-            razorpay_order_id?: string;
-            razorpay_signature: string;
-          }) => {
-            try {
-              setLoading(true);
-              await api.verifyRazorpayPayment({
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_subscription_id: response.razorpay_subscription_id,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_signature: response.razorpay_signature,
-                plan: selectedPlan
-              });
-              if (onSuccess) onSuccess();
-              onClose();
-            } catch (verifyErr: any) {
-              setError(verifyErr?.message || 'Payment verification failed.');
-            } finally {
-              setLoading(false);
-            }
-          },
-          modal: {
-            ondismiss: () => {
-              setLoading(false);
-            }
-          }
-        };
-
-        if (isSubscription) {
-          // Subscription checkout: pass subscription_id (auto-debit mandate)
-          options.subscription_id = orderData.subscriptionId;
-          options.recurring = 1;
-        } else {
-          // Fallback: one-time order checkout
-          options.order_id = orderData.orderId;
-          options.amount = orderData.amount;
-          options.currency = orderData.currency || 'INR';
-        }
-
-        const rzp = new window.Razorpay(options);
-        rzp.open();
+      if (gateway === 'payu') {
+        await redirectToPayUCheckout(selectedPlan);
         return;
       }
 
-      // Fallback
-      await api.simulateSubscriptionUpgrade(selectedPlan, 'upgrade');
-      if (currentUser) {
-        currentUser.tier = 'premium';
-        setCurrentUser(currentUser);
+      await openRazorpayCheckout({
+        plan: selectedPlan,
+        onLoadingChange: setLoading,
+        onError: setError,
+        onSuccess: async () => {
+          if (onSuccess) await onSuccess();
+          onClose();
+        }
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Upgrade failed. Please try again.';
+      if (message.includes('PayU keys not configured') || message.includes('PAYU_NOT_CONFIGURED')) {
+        setError('PayU keys are not yet configured on the server. Please select Razorpay or configure PAYU_MERCHANT_KEY.');
+      } else {
+        setError(message);
       }
-      if (onSuccess) onSuccess();
-      onClose();
-    } catch (err: any) {
-      setError(err?.message || 'Upgrade failed. Please try again.');
       setLoading(false);
     }
   };

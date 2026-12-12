@@ -5,13 +5,11 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface LoginProps {
   onLoginSuccess: (user: any) => void;
-  onNavigateToRegister: () => void;
   showToast: (msg: string, type?: 'success' | 'danger' | 'warning' | 'info') => void;
   clearToasts?: () => void;
-  onOpenPolicy?: (type: 'privacy' | 'terms' | 'contact' | 'refund' | 'pricing') => void;
 }
 
-export const Login: React.FC<LoginProps> = ({ onLoginSuccess, onNavigateToRegister, showToast, clearToasts, onOpenPolicy }) => {
+export const Login: React.FC<LoginProps> = ({ onLoginSuccess, showToast, clearToasts }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -254,22 +252,20 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess, onNavigateToRegist
         <div className="auth-footer text-center">
           <p className="text-secondary text-sm">
             Don't have an account?{' '}
-            <button className="btn-text btn-sm" onClick={onNavigateToRegister}>
-              Create Account
-            </button>
+            <a href="/register" className="btn-text btn-sm">Create Account</a>
           </p>
 
           <div className="auth-business-info mt-4 pt-3 border-top text-xs text-muted" style={{ lineHeight: '1.6' }}>
             <div className="d-flex justify-center align-center gap-2 flex-wrap" style={{ fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-              <button type="button" className="btn-text p-0 text-muted" onClick={() => onOpenPolicy?.('pricing')}>Pricing</button>
+              <a href="/pricing" className="btn-text btn-sm" style={{ color: 'var(--text-muted)' }}>Pricing</a>
               <span>•</span>
-              <button type="button" className="btn-text p-0 text-muted" onClick={() => onOpenPolicy?.('terms')}>Terms of Service</button>
+              <a href="/terms" className="btn-text btn-sm" style={{ color: 'var(--text-muted)' }}>Terms of Service</a>
               <span>•</span>
-              <button type="button" className="btn-text p-0 text-muted" onClick={() => onOpenPolicy?.('privacy')}>Privacy Policy</button>
+              <a href="/privacy" className="btn-text btn-sm" style={{ color: 'var(--text-muted)' }}>Privacy Policy</a>
               <span>•</span>
-              <button type="button" className="btn-text p-0 text-muted" onClick={() => onOpenPolicy?.('refund')}>Refund Policy</button>
+              <a href="/refund" className="btn-text btn-sm" style={{ color: 'var(--text-muted)' }}>Refund Policy</a>
               <span>•</span>
-              <button type="button" className="btn-text p-0 text-muted" onClick={() => onOpenPolicy?.('contact')}>Contact Us</button>
+              <a href="/contact" className="btn-text btn-sm" style={{ color: 'var(--text-muted)' }}>Contact Us</a>
             </div>
           </div>
         </div>

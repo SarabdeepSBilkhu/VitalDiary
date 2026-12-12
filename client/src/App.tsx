@@ -20,6 +20,8 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { Toast } from './components/Toast';
 import { UpgradeModal } from './components/UpgradeModal';
 import { PolicyModal, type PolicyModalType } from './components/PolicyModal';
+import { PublicSite } from './site/PublicSite';
+import { usePublicRoute } from './site/routes';
 import type { ToastType } from './components/Toast';
 
 export type HealthRecord = VitalsRecord | GlucoseRecord | WeightRecord | ReportRecord;
@@ -27,7 +29,10 @@ export type HealthRecord = VitalsRecord | GlucoseRecord | WeightRecord | ReportR
 export const App: React.FC = () => {
   // Auth state
   const [user, setUser] = useState<User | null>(getCurrentUser());
-  const [authView, setAuthView] = useState<'login' | 'register'>('login');
+  const publicRoute = usePublicRoute();
+  const isAuthRoute = publicRoute === 'login' || publicRoute === 'register';
+  const authView = publicRoute === 'register' ? 'register' : 'login';
+  const effectivePublicRoute = user && isAuthRoute ? 'home' : publicRoute;
   
   // Navigation & UI state
   const [activeView, setActiveView] = useState<string>('dashboard-view');
@@ -153,7 +158,6 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleAuthExpired = () => {
       setUser(null);
-      setAuthView('login');
       setToasts([{ id: Date.now().toString(), message: 'Session expired. Please log in again.', type: 'warning' }]);
     };
     window.addEventListener('auth-expired', handleAuthExpired);
@@ -388,24 +392,20 @@ export const App: React.FC = () => {
   };
 
   // Auth Layout
-  if (!user) {
+  if (!user && isAuthRoute) {
     return (
       <div className="app-container justify-center align-center min-h-screen">
         {authView === 'login' ? (
           <Login 
             onLoginSuccess={setUser}
-            onNavigateToRegister={() => setAuthView('register')}
             showToast={showToast}
             clearToasts={clearToasts}
-            onOpenPolicy={setPolicyModal}
           />
         ) : (
           <Register 
             onRegisterSuccess={setUser}
-            onNavigateToLogin={() => setAuthView('login')}
             showToast={showToast}
             clearToasts={clearToasts}
-            onOpenPolicy={setPolicyModal}
           />
         )}
         
@@ -415,10 +415,20 @@ export const App: React.FC = () => {
             <Toast key={toast.id} toast={toast} onClose={removeToast} />
           ))}
         </div>
-
-        {/* Business & Legal Policies Modal */}
-        <PolicyModal type={policyModal} onClose={() => setPolicyModal(null)} />
       </div>
+    );
+  }
+
+  if (effectivePublicRoute !== 'home' || !user) {
+    return (
+      <>
+        <PublicSite route={effectivePublicRoute} user={user} />
+        <div className="toast-container">
+          {toasts.map(toast => (
+            <Toast key={toast.id} toast={toast} onClose={removeToast} />
+          ))}
+        </div>
+      </>
     );
   }
 
