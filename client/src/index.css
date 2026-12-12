@@ -1780,6 +1780,10 @@ select.form-control {
   background-color: var(--color-primary-light);
 }
 
+.export-report-item.partially-selected {
+  border-color: var(--color-primary);
+}
+
 .export-action-btn {
   padding: 0.25rem 0.6rem;
   font-size: 0.75rem;
@@ -1879,6 +1883,16 @@ select.form-control {
 .included-sections-modal .modal-header,
 .included-sections-modal .modal-footer {
   flex: 0 0 auto;
+}
+
+.report-option-count {
+  flex: 0 0 auto;
+  padding: 0.12rem 0.45rem;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
 }
 
 .included-sections-modal .modal-header {

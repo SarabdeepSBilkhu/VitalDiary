@@ -183,13 +183,7 @@ export const Settings: React.FC<SettingsProps> = ({
     setSelectedReportIds([]);
   };
 
-  const handleToggleReportSelection = (id: string) => {
-    setSelectedReportIds(prev =>
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
-  };
-
-  const handleToggleDateReports = (reportIds: string[]) => {
+  const handleToggleReportGroupSelection = (reportIds: string[]) => {
     setSelectedReportIds(prev => {
       const allSelected = reportIds.length > 0 && reportIds.every(id => prev.includes(id));
       if (allSelected) {
@@ -1755,7 +1749,13 @@ export const Settings: React.FC<SettingsProps> = ({
                             .slice()
                             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-                          const groups: { dateLabel: string; items: typeof sorted }[] = [];
+                          type ReportOption = {
+                            key: string;
+                            reportType: string;
+                            reportTitle: string;
+                            records: typeof sorted;
+                          };
+                          const groups: { dateLabel: string; options: ReportOption[] }[] = [];
                           sorted.forEach(report => {
                             const dateLabel = new Date(report.timestamp).toLocaleDateString(undefined, {
                               weekday: 'short',
@@ -1763,12 +1763,22 @@ export const Settings: React.FC<SettingsProps> = ({
                               day: 'numeric',
                               year: 'numeric'
                             });
+                            const reportType = getReportTypeFromRecord(report);
+                            const reportTitle = report.title?.trim().replace(/\s+/g, ' ') || reportType;
+                            const optionKey = `${reportType.toLocaleLowerCase()}::${reportTitle.toLocaleLowerCase()}`;
                             const last = groups[groups.length - 1];
-                            if (last && last.dateLabel === dateLabel) {
-                              last.items.push(report);
-                            } else {
-                              groups.push({ dateLabel, items: [report] });
-                            }
+                            const dateGroup = last?.dateLabel === dateLabel
+                              ? last
+                              : { dateLabel, options: [] };
+                            if (dateGroup !== last) groups.push(dateGroup);
+                            const existingOption = dateGroup.options.find(option => option.key === optionKey);
+                            if (existingOption) existingOption.records.push(report);
+                            else dateGroup.options.push({
+                              key: optionKey,
+                              reportType,
+                              reportTitle,
+                              records: [report],
+                            });
                           });
 
                           if (sorted.length === 0) {
@@ -1778,10 +1788,11 @@ export const Settings: React.FC<SettingsProps> = ({
                           return (
                             <div className="export-reports-list">
                               {groups.map(group => {
-                                const groupReportIds = group.items.map(r => r.id);
+                                const groupReportIds = group.options.flatMap(option => option.records.map(report => report.id));
                                 const isDateFullySelected = groupReportIds.length > 0 && groupReportIds.every(id => selectedReportIds.includes(id));
                                 const isDatePartiallySelected = !isDateFullySelected && groupReportIds.some(id => selectedReportIds.includes(id));
                                 const isDateCollapsed = collapsedReportDates.has(group.dateLabel);
+                                const dateReportCount = groupReportIds.length;
 
                                 return (
                                   <div key={group.dateLabel}>
@@ -1796,13 +1807,13 @@ export const Settings: React.FC<SettingsProps> = ({
                                               el.indeterminate = isDatePartiallySelected;
                                             }
                                           }}
-                                          onChange={() => handleToggleDateReports(groupReportIds)}
+                                          onChange={() => handleToggleReportGroupSelection(groupReportIds)}
                                           aria-label={`${isDateFullySelected ? 'Deselect' : 'Select'} all reports for ${group.dateLabel}`}
                                         />
                                         <span>{group.dateLabel}</span>
                                       </label>
                                       <div className="d-flex align-center gap-2">
-                                        <span className="report-date-group-count">{group.items.length} report{group.items.length !== 1 ? 's' : ''}</span>
+                                        <span className="report-date-group-count">{dateReportCount} report{dateReportCount !== 1 ? 's' : ''}</span>
                                         <button
                                           type="button"
                                           className="report-date-toggle"
@@ -1819,21 +1830,26 @@ export const Settings: React.FC<SettingsProps> = ({
                                         </button>
                                       </div>
                                     </div>
-                                    {!isDateCollapsed && group.items.map(report => {
-                                      const isSelected = selectedReportIds.includes(report.id);
-                                      const reportType = getReportTypeFromRecord(report);
-                                      const reportTitle = report.title?.trim() || reportType;
+                                    {!isDateCollapsed && group.options.map(option => {
+                                      const optionReportIds = option.records.map(report => report.id);
+                                      const isSelected = optionReportIds.every(id => selectedReportIds.includes(id));
+                                      const isPartiallySelected = !isSelected && optionReportIds.some(id => selectedReportIds.includes(id));
+                                      const reportType = option.reportType;
+                                      const reportTitle = option.reportTitle;
                                       const showType = reportTitle.toLocaleLowerCase() !== reportType.toLocaleLowerCase();
                                       return (
                                         <label
-                                          key={report.id}
-                                          className={`export-report-item ${isSelected ? 'selected' : ''}`}
+                                          key={option.key}
+                                          className={`export-report-item ${isSelected ? 'selected' : ''}${isPartiallySelected ? ' partially-selected' : ''}`}
                                         >
                                           <input
                                             type="checkbox"
                                             checked={isSelected}
-                                            onChange={() => handleToggleReportSelection(report.id)}
-                                            aria-label={`Include ${reportTitle}`}
+                                            ref={element => {
+                                              if (element) element.indeterminate = isPartiallySelected;
+                                            }}
+                                            onChange={() => handleToggleReportGroupSelection(optionReportIds)}
+                                            aria-label={`Include ${optionReportIds.length} ${reportTitle} report${optionReportIds.length === 1 ? '' : 's'}`}
                                           />
                                           <div style={{ flex: 1, minWidth: 0 }}>
                                             <div className="d-flex align-center gap-2">
@@ -1841,10 +1857,13 @@ export const Settings: React.FC<SettingsProps> = ({
                                                 {reportTitle}
                                               </span>
                                               {showType && <span className="report-type-label">{reportType}</span>}
+                                              {optionReportIds.length > 1 && (
+                                                <span className="report-option-count">{optionReportIds.length} reports</span>
+                                              )}
                                             </div>
-                                            {report.notes && (
+                                            {optionReportIds.length === 1 && option.records[0].notes && (
                                               <p className="text-xs text-muted" style={{ margin: '2px 0 0 0' }}>
-                                                {report.notes}
+                                                {option.records[0].notes}
                                               </p>
                                             )}
                                           </div>
