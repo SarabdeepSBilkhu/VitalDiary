@@ -1538,7 +1538,7 @@ export const Settings: React.FC<SettingsProps> = ({
             {/* ── Pop-up window for selecting sections (portal to body to escape stacking context) ── */}
             {showSectionsModal && createPortal(
               <div
-                className="modal-overlay active"
+                className="modal-overlay active included-sections-overlay"
                 onClick={event => {
                   if (event.target === event.currentTarget) setShowSectionsModal(false);
                 }}
@@ -1571,24 +1571,25 @@ export const Settings: React.FC<SettingsProps> = ({
                   </div>
 
                   <div className="included-sections-body">
-                    <div className="included-sections-overview">
-                      <div>
-                        <p id="included-sections-description">
-                          Vitals, temperature, glucose, and weight counts reflect <strong>{exportRangeLabel}</strong>. Lab reports are selected separately.
-                        </p>
-                        <strong>{selectedSectionCount} of 5 sections selected</strong>
+                    <div className="included-sections-sidebar">
+                      <div className="included-sections-overview">
+                        <div>
+                          <p id="included-sections-description">
+                            Vitals, temperature, glucose, and weight counts reflect <strong>{exportRangeLabel}</strong>.
+                          </p>
+                          <strong>{selectedSectionCount} of 5 sections selected</strong>
+                        </div>
+                        <div className="included-sections-actions">
+                          <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(true)}>
+                            Select all
+                          </button>
+                          <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(false)}>
+                            Clear all
+                          </button>
+                        </div>
                       </div>
-                      <div className="included-sections-actions">
-                        <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(true)}>
-                          Select all
-                        </button>
-                        <button type="button" className="btn btn-text btn-sm" onClick={() => setAllPdfSections(false)}>
-                          Clear all
-                        </button>
-                      </div>
-                    </div>
 
-                    <div className="section-choice-grid" role="group" aria-label="Health sections to include">
+                      <div className="section-choice-grid" role="group" aria-label="Health sections to include">
                       <label
                         className={`section-choice-card${pdfIncludes.vitals ? ' selected' : ''}`}
                       >
@@ -1688,9 +1689,19 @@ export const Settings: React.FC<SettingsProps> = ({
                       </label>
                     </div>
 
-                    {/* ── Nested Medical Reports Multi-Selection ── */}
-                    {pdfIncludes.reports && (
-                      <div className="export-reports-selector mt-3">
+                    </div>
+
+                    <section className="included-reports-panel" aria-labelledby="included-reports-title">
+                      <div className="included-reports-panel-header">
+                        <div>
+                          <h4 id="included-reports-title">Medical reports</h4>
+                          <p>Search, review, and choose the reports for your PDF.</p>
+                        </div>
+                        <span className="included-reports-selected-count">{selectedReportIds.length} selected</span>
+                      </div>
+
+                    {pdfIncludes.reports ? (
+                      <div className="export-reports-selector">
                         <div className="export-reports-toolbar">
                           <label className="export-report-search">
                             <Search size={16} aria-hidden="true" />
@@ -1765,7 +1776,7 @@ export const Settings: React.FC<SettingsProps> = ({
                           }
 
                           return (
-                            <div className="export-reports-list" style={{ maxHeight: '240px' }}>
+                            <div className="export-reports-list">
                               {groups.map(group => {
                                 const groupReportIds = group.items.map(r => r.id);
                                 const isDateFullySelected = groupReportIds.length > 0 && groupReportIds.every(id => selectedReportIds.includes(id));
@@ -1847,7 +1858,13 @@ export const Settings: React.FC<SettingsProps> = ({
                           );
                         })()}
                       </div>
+                    ) : (
+                      <div className="included-reports-disabled">
+                        <FileText size={24} aria-hidden="true" />
+                        <p>Turn on <strong>Medical Reports</strong> in the sections list to select reports for your PDF.</p>
+                      </div>
                     )}
+                    </section>
                   </div>
 
                   <div className="modal-footer included-sections-footer">
