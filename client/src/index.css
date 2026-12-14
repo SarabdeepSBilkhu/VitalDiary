@@ -1001,6 +1001,7 @@ select.form-control {
 
 .analytics-custom-dates .form-control,
 .export-custom-dates .form-control {
+  width: 100%;
   min-width: 0;
   max-width: 100%;
 }

@@ -1483,8 +1483,8 @@ export const Settings: React.FC<SettingsProps> = ({
               </div>
 
               {exportPreset === 'custom' && (
-                <div className="d-flex gap-3 mt-3 export-custom-dates" style={{ flexWrap: 'wrap' }}>
-                  <div className="form-group" style={{ flex: 1, minWidth: '140px' }}>
+                <div className="export-custom-dates mt-3">
+                  <div className="form-group">
                     <label className="text-xs text-secondary mb-1 block">From</label>
                     <input
                       type="date"
@@ -1494,7 +1494,7 @@ export const Settings: React.FC<SettingsProps> = ({
                       onChange={e => setCustomFrom(e.target.value)}
                     />
                   </div>
-                  <div className="form-group" style={{ flex: 1, minWidth: '140px' }}>
+                  <div className="form-group">
                     <label className="text-xs text-secondary mb-1 block">To</label>
                     <input
                       type="date"
