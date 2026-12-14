@@ -159,6 +159,10 @@ export const Settings: React.FC<SettingsProps> = ({
   useEffect(() => {
     if (!showSectionsModal) return;
     const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rootOverflow = document.documentElement.style.overflow;
+    const bodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setShowSectionsModal(false);
     };
@@ -167,6 +171,8 @@ export const Settings: React.FC<SettingsProps> = ({
     sectionsCloseRef.current?.focus();
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.documentElement.style.overflow = rootOverflow;
+      document.body.style.overflow = bodyOverflow;
       returnFocus?.focus();
     };
   }, [showSectionsModal]);

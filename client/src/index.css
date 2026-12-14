@@ -986,6 +986,25 @@ select.form-control {
   color: var(--text-secondary);
 }
 
+.analytics-custom-dates,
+.export-custom-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.analytics-custom-dates > *,
+.export-custom-dates > .form-group {
+  min-width: 0;
+}
+
+.analytics-custom-dates .form-control,
+.export-custom-dates .form-control {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .filters-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -2024,6 +2043,7 @@ select.form-control {
   grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.8fr);
   gap: 1.25rem;
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .included-sections-sidebar {
@@ -2352,17 +2372,33 @@ select.form-control {
   }
 
   .included-sections-body {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     overflow-y: auto;
     overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
 
   .included-sections-sidebar {
+    flex: 0 0 auto;
     overflow: visible;
   }
 
   .included-reports-panel {
-    min-height: 60vh;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .included-reports-panel .export-reports-selector {
+    flex: 0 0 auto;
+  }
+
+  .included-reports-panel .export-reports-list {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
   }
 
   .included-sections-actions {
@@ -2672,6 +2708,13 @@ select.form-control {
 
   .modal-card {
     max-height: 95vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .analytics-custom-dates,
+  .export-custom-dates {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

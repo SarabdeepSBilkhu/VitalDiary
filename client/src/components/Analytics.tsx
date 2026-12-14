@@ -997,7 +997,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
           )}
 
           {metric !== 'reports' && timeframe === 'custom' && (
-            <div className="d-flex gap-3 align-center" style={{ flexWrap: 'wrap' }}>
+            <div className="analytics-custom-dates">
               <div className="filter-group">
                 <label>
                   From
