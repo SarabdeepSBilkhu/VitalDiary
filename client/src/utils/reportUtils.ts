@@ -588,3 +588,16 @@ export function getNormalRange(
 
   return matches[0].range;
 }
+
+export function getReportParameterStatus(
+  value: string | number | null | undefined,
+  range: [number, number] | null
+): 'Normal' | 'High' | 'Low' | null {
+  if (value === null || value === undefined || !range) return null;
+
+  const numericValue = typeof value === 'number' ? value : parseFloat(value);
+  if (!Number.isFinite(numericValue)) return null;
+  if (numericValue < range[0]) return 'Low';
+  if (numericValue > range[1]) return 'High';
+  return 'Normal';
+}

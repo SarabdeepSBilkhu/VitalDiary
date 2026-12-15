@@ -9,7 +9,8 @@ import {
   parseReportParameters,
   REPORT_TYPE_OPTIONS,
   getReportTypeFromRecord,
-  getNormalRange  
+  getNormalRange,
+  getReportParameterStatus
 } from '../utils/reportUtils';
 import type { ReportType } from '../utils/reportUtils';
 
@@ -291,7 +292,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
   }, [metric, availableParams, selectedParam]);
 
   const activeReportComparisonRows = useMemo(() => {
-    const rows: { parameter: string; latest: number | null; previous: number | null; normalRange: string | null }[] = [];
+    const rows: { parameter: string; latest: number | null; status: 'Normal' | 'High' | 'Low' | null; normalRange: string | null }[] = [];
     activeReportParams.forEach(parameter => {
       const values: number[] = [];
       activeReportLogs.forEach(report => {
@@ -301,36 +302,27 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
         });
       });
       const latest = values[0] ?? null;
-      const previous = values[1] ?? null;
       const range = getNormalRange(parameter);
       const normalRange = range ? `${range[0]}–${range[1]}` : null;
-      rows.push({ parameter, latest, previous, normalRange });
+      rows.push({
+        parameter,
+        latest,
+        status: getReportParameterStatus(latest, range),
+        normalRange,
+      });
     });
     return rows;
   }, [activeReportParams, activeReportLogs]);
 
   const abnormalFindings = useMemo(() => {
     return activeReportComparisonRows
-      .filter((row) => {
-        if (row.latest === null) return false;
-
-        const range = getNormalRange(row.parameter);
-        if (!range) return false;
-
-        return (
-          row.latest < range[0] ||
-          row.latest > range[1]
-        );
-      })
-      .map((row) => {
-        const value = row.latest as number;
-        const range = getNormalRange(row.parameter)!;
-
-        return {
+      .flatMap(row => {
+        if (row.latest === null || (row.status !== 'Low' && row.status !== 'High')) return [];
+        return [{
           parameter: row.parameter,
-          value,
-          status: value < range[0] ? 'Low' : 'High',
-        };
+          value: row.latest,
+          status: row.status,
+        }];
       });
   }, [activeReportComparisonRows]);
 
@@ -1155,8 +1147,8 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
                           <thead>
                             <tr>
                               <th>Parameter</th>
-                              <th>Latest</th>
-                              <th>Previous</th>
+                              <th>Value</th>
+                              <th>Status</th>
                               <th>Normal Range</th>
                             </tr>
                           </thead>
@@ -1174,7 +1166,9 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
                                   {row.parameter}
                                 </td>
                                 <td>{row.latest === null ? '--' : formatNumeric(row.latest)}</td>
-                                <td>{row.previous === null ? '--' : formatNumeric(row.previous)}</td>
+                                <td className={row.status === 'Normal' ? 'color-success' : row.status ? 'color-danger' : 'text-muted'}>
+                                  {row.status || '--'}
+                                </td>
                                 <td>{row.normalRange || '--'}</td>
                               </tr>
                             )) : (

@@ -14,7 +14,8 @@ import {
   parseAllReportParameters, 
   getLatestReportsByType, 
   getReportTypeFromRecord, 
-  getNormalRange
+  getNormalRange,
+  getReportParameterStatus
 } from '../utils/reportUtils';
 
 Chart.register(...registerables);
@@ -904,31 +905,6 @@ export const Settings: React.FC<SettingsProps> = ({
       const params = parseAllReportParameters(r.data || "");
       const paramKeys = Object.keys(params);
 
-      // Find the previous report of the same type in user's report history
-      const typeReports = reports
-        .filter(
-          report => getReportTypeFromRecord(report) === reportType
-        )
-        .sort(
-          (a, b) =>
-            new Date(b.timestamp).getTime() -
-            new Date(a.timestamp).getTime()
-        );
-
-      const currentReportIdx = typeReports.findIndex(
-        report => report.id === r.id
-      );
-
-      const prevReport =
-        currentReportIdx !== -1 &&
-        currentReportIdx + 1 < typeReports.length
-          ? typeReports[currentReportIdx + 1]
-          : null;
-
-      const prevParams = prevReport
-        ? parseAllReportParameters(prevReport.data || "")
-        : {};
-
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
       doc.setTextColor(...PDF_THEME.brand);
@@ -940,19 +916,18 @@ export const Settings: React.FC<SettingsProps> = ({
         const headerHeight = 7;
 
         // ─── Column positions ───────────────────────────────────────────────
-        // Order:
-        // Parameter | Value | Previous Value | Normal Range
+        // Parameter | Value | Status | Normal Range
 
         const parameterX = 18;
         const valueX = 78;
-        const previousValueX = 112;
+        const statusX = 112;
         const normalRangeX = 150;
 
         // ─── Column widths ──────────────────────────────────────────────────
 
         const parameterWidth = 55;
         const valueWidth = 30;
-        const previousValueWidth = 35;
+        const statusWidth = 35;
         const normalRangeWidth = 42;
 
         // ─── Table header ───────────────────────────────────────────────────
@@ -979,8 +954,8 @@ export const Settings: React.FC<SettingsProps> = ({
         );
 
         doc.text(
-          "Previous Value",
-          previousValueX,
+          "Status",
+          statusX,
           y + headerHeight / 2 + 1
         );
 
@@ -1011,19 +986,13 @@ export const Settings: React.FC<SettingsProps> = ({
             valueWidth
           );
 
-          // Previous value
-          const prevVal =
-            prevParams[key] !== undefined
-              ? String(prevParams[key])
-              : "--";
-
-          const prevLines = doc.splitTextToSize(
-            prevVal,
-            previousValueWidth
-          );
-
           // Normal range
           const range = getNormalRange(key);
+          const status = getReportParameterStatus(params[key], range) ?? "--";
+          const statusLines = doc.splitTextToSize(
+            status,
+            statusWidth
+          );
 
           const normalRange = Array.isArray(range)
             ? `${range[0]}–${range[1]}`
@@ -1038,7 +1007,7 @@ export const Settings: React.FC<SettingsProps> = ({
           const lineCount = Math.max(
             keyLines.length,
             valueLines.length,
-            prevLines.length,
+            statusLines.length,
             normalRangeLines.length
           );
 
@@ -1083,16 +1052,21 @@ export const Settings: React.FC<SettingsProps> = ({
             }
           );
 
-          // Previous value
-          prevLines.forEach(
+          // Status
+          let statusColor: readonly [number, number, number] = PDF_THEME.text;
+          if (status === "Normal") statusColor = [0, 128, 80];
+          else if (status === "High" || status === "Low") statusColor = [190, 45, 45];
+          doc.setTextColor(...statusColor);
+          statusLines.forEach(
             (line: string, i: number) => {
               doc.text(
                 line,
-                previousValueX,
+                statusX,
                 y + 5 + i * 4.5
               );
             }
           );
+          doc.setTextColor(...PDF_THEME.text);
 
           // Normal range
           normalRangeLines.forEach(
