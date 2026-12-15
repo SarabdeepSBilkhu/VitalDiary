@@ -5638,3 +5638,25 @@ textarea {
     margin-top: var(--section-gap);
   }
 }
+
+.medical-report-trend-modal {
+  width: min(680px, calc(100vw - 2rem));
+  max-width: 680px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.medical-report-trend-modal .modal-header > div:first-child {
+  min-width: 0;
+}
+
+.medical-report-trend-modal .modal-header h3 {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .medical-report-trend-modal {
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+  }
+}

@@ -1233,8 +1233,8 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
               style={{ zIndex: 1200 }}
             >
               <div
-                className="modal-card"
-                style={{ maxWidth: '680px', width: '95%', maxHeight: '85vh', overflowY: 'auto' }}
+                className="modal-card medical-report-trend-modal"
+                style={{ maxHeight: '85vh', overflowY: 'auto' }}
               >
                 <div className="modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
