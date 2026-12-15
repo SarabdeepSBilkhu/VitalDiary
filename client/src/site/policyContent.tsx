@@ -1,5 +1,5 @@
 import { AlertTriangle, Check } from 'lucide-react';
-import { BUSINESS_INFO, BUSINESS_USE_CASE, PUBLIC_PLANS } from './business';
+import { BUSINESS_INFO, BUSINESS_USE_CASE, PAYMENT_GATEWAY_USE, PUBLIC_PLANS } from './business';
 import { PublicLink } from './PublicLink';
 
 export const PrivacyPolicyContent = () => (
@@ -80,6 +80,8 @@ export const ContactContent = () => (
     <p className="mb-3">For business inquiries, billing assistance, or technical support, please contact us:</p>
     <h4 className="font-semibold text-primary mb-1">Business Use Case</h4>
     <p className="mb-3">{BUSINESS_USE_CASE}</p>
+    <h4 className="font-semibold text-primary mb-1">Payment Gateway Use</h4>
+    <p className="mb-3">{PAYMENT_GATEWAY_USE}</p>
     <div className="panel mb-3" style={{ background: 'var(--bg-surface-elevated)', padding: '1.25rem' }}>
       <p className="mb-2"><strong>Platform Name:</strong> {BUSINESS_INFO.platformName}</p>
       <p className="mb-2"><strong>Legal Owner:</strong> {BUSINESS_INFO.legalOwner}</p>

@@ -12,6 +12,9 @@ export const BUSINESS_INFO = {
 export const BUSINESS_USE_CASE =
   'VitalDiary is a web-based health diary for individuals to record and organize personal readings, medication schedules, and lab report metrics. Users can review trends, export reports, and optionally use informational AI summaries. VitalDiary is not a medical provider and does not diagnose or treat health conditions. The service is offered through a free plan and paid monthly or yearly digital subscriptions.';
 
+export const PAYMENT_GATEWAY_USE =
+  'Customers use PayU or another supported payment gateway to pay online for a Premium plan. The gateway securely processes the payment and confirms it so the corresponding digital access can be activated. VitalDiary does not sell or ship physical products.';
+
 export const OWNERSHIP_STATEMENT =
   'VitalDiary is an independently developed and operated digital platform owned and managed by Sarabdeep Singh Bilkhu. It provides digital services directly to users through its website, vitaldiary.app.';
 

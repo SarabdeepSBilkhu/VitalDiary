@@ -2712,10 +2712,15 @@ select.form-control {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .analytics-custom-dates,
   .export-custom-dates {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analytics-custom-dates .form-control,
+  .export-custom-dates .form-control {
+    font-size: 16px;
   }
 }
 

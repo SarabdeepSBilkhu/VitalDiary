@@ -21,7 +21,7 @@ import {
   X
 } from 'lucide-react';
 import type { User } from '../utils/api';
-import { BUSINESS_INFO, BUSINESS_USE_CASE, OWNERSHIP_STATEMENT, PUBLIC_PLANS } from './business';
+import { BUSINESS_INFO, BUSINESS_USE_CASE, OWNERSHIP_STATEMENT, PAYMENT_GATEWAY_USE, PUBLIC_PLANS } from './business';
 import {
   ContactContent,
   DeliveryPolicyContent,
@@ -333,13 +333,14 @@ const HomePage: React.FC<{ route: PublicRoute; user: User | null }> = ({ route, 
           <span className="public-eyebrow">Who operates VitalDiary</span>
           <h2>{BUSINESS_INFO.platformName} is independently owned and operated</h2>
           <p>{OWNERSHIP_STATEMENT}</p>
+          <p><strong>Business use:</strong> {BUSINESS_USE_CASE}</p>
+          <p><strong>Why we use a payment gateway:</strong> {PAYMENT_GATEWAY_USE}</p>
           <div className="public-owner-meta">
             <span><strong>Legal owner:</strong> {BUSINESS_INFO.legalOwner}</span>
             <span><strong>Business type:</strong> {BUSINESS_INFO.businessType}</span>
             <span><strong>Address:</strong> {BUSINESS_INFO.address}</span>
             <span><strong>GSTIN:</strong> {BUSINESS_INFO.gstinStatus}</span>
             <span><strong>Contact:</strong> <a href={`mailto:${BUSINESS_INFO.email}`}>{BUSINESS_INFO.email}</a></span>
-            <span><strong>Business use case:</strong> {BUSINESS_USE_CASE}</span>
           </div>
         </div>
       </section>
