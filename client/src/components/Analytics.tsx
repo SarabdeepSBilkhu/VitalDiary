@@ -314,18 +314,6 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
     return rows;
   }, [activeReportParams, activeReportLogs]);
 
-  const abnormalFindings = useMemo(() => {
-    return activeReportComparisonRows
-      .flatMap(row => {
-        if (row.latest === null || (row.status !== 'Low' && row.status !== 'High')) return [];
-        return [{
-          parameter: row.parameter,
-          value: row.latest,
-          status: row.status,
-        }];
-      });
-  }, [activeReportComparisonRows]);
-
   // 3. Calculate Stats based on filtered logs
   const stats = useMemo(() => {
     const results = {
@@ -1104,44 +1092,7 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
                     </div>
 
                     <div className="glucose-chart-section" style={{ marginTop: 'var(--layout-gap)' }}>
-                      <h4 className="glucose-chart-label color-danger">
-                        Abnormal Findings
-                      </h4>
-                      <div className="summary-list">
-                        {abnormalFindings.length > 0 ? (
-                          abnormalFindings.map(item => (
-                            <div
-                              key={item.parameter}
-                              className="summary-item"
-                              style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr auto auto',
-                                columnGap: '2rem',
-                                alignItems: 'center',
-                              }}
-                            >
-                              <div className="summary-label">
-                                {item.parameter}
-                              </div>
-
-                              <div className="summary-value color-danger">
-                                {formatNumeric(item.value)}
-                              </div>
-
-                              <div className="summary-value color-gold">
-                                {item.status}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="d-flex align-center justify-center h-100 text-muted">
-                            No abnormal findings detected.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="glucose-chart-section" style={{ marginTop: 'var(--layout-gap)' }}>
-                      <h4 className="glucose-chart-label" style={{ color: textColor }}>Parameter Comparison Table</h4>
+                      <h4 className="glucose-chart-label" style={{ color: textColor }}>Report Parameters</h4>
                       <div className="table-responsive">
                         <table className="table">
                           <thead>
@@ -1233,8 +1184,8 @@ export const Analytics: React.FC<AnalyticsProps> = ({ vitals, glucose, weights, 
               style={{ zIndex: 1200 }}
             >
               <div
-                className="modal-card medical-report-trend-modal"
-                style={{ maxHeight: '85vh', overflowY: 'auto' }}
+                className="modal-card"
+                style={{ maxWidth: '680px', width: '95%', maxHeight: '85vh', overflowY: 'auto' }}
               >
                 <div className="modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

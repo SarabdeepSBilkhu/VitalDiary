@@ -5639,24 +5639,41 @@ textarea {
   }
 }
 
-.medical-report-trend-modal {
-  width: min(680px, calc(100vw - 2rem));
-  max-width: 680px;
-  box-sizing: border-box;
-  overflow-x: hidden;
-}
-
-.medical-report-trend-modal .modal-header > div:first-child {
+#analytics-view {
+  width: 100%;
   min-width: 0;
 }
 
-.medical-report-trend-modal .modal-header h3 {
+.dashboard-grid.reports-active {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.dashboard-grid.reports-active > .trends-panel,
+.dashboard-grid.reports-active .report-charts-stack,
+.dashboard-grid.reports-active .report-charts-stack > .panel,
+.dashboard-grid.reports-active .glucose-chart-section,
+.dashboard-grid.reports-active .table-responsive {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dashboard-grid.reports-active .panel-header,
+.dashboard-grid.reports-active .panel-title-group {
+  min-width: 0;
+}
+
+.dashboard-grid.reports-active .panel-title-group h3 {
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 768px) {
-  .medical-report-trend-modal {
-    width: calc(100vw - 1rem);
-    max-width: calc(100vw - 1rem);
+  .dashboard-grid.reports-active .report-charts-stack > .panel > .panel-header {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-grid.reports-active .report-charts-stack > .panel > .panel-header .filter-group {
+    width: 100%;
+    min-width: 0 !important;
   }
 }
