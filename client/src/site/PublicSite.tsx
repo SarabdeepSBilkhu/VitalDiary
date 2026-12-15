@@ -125,7 +125,6 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ route, user, children }) =>
                 onClick={themeControls.onToggleTheme}
               >
                 {themeControls.theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                <span>{themeControls.theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
               </button>
             )}
             {user ? (

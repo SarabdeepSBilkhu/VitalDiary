@@ -3426,6 +3426,15 @@ select.form-control {
   flex-shrink: 0;
 }
 
+.public-theme-toggle {
+  display: inline-flex;
+  flex: 0 0 40px;
+  width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0.4rem;
+}
+
 .public-menu-toggle {
   display: none;
   align-items: center;
@@ -4289,7 +4298,8 @@ select.form-control {
 
   .public-menu-toggle {
     display: inline-flex;
-    margin-left: auto;
+    order: 2;
+    margin-left: 0;
   }
 
   .public-nav {
@@ -4298,12 +4308,11 @@ select.form-control {
 
   .public-header-actions {
     display: flex;
-    position: absolute;
-    top: 50%;
-    right: 7.25rem;
+    position: static;
+    order: 1;
     width: auto;
     padding: 0;
-    transform: translateY(-50%);
+    transform: none;
   }
 
   .public-header-actions > :not(.public-theme-toggle) {
@@ -4312,14 +4321,7 @@ select.form-control {
 
   .public-header-actions .public-theme-toggle {
     display: inline-flex;
-    width: 40px;
-    min-height: 40px;
-    padding: 0.4rem;
-    justify-content: center;
-  }
-
-  .public-header-actions .public-theme-toggle span {
-    display: none;
+    flex: 0 0 40px;
   }
 
   .public-header-inner.menu-open .public-nav {
